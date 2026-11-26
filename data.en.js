@@ -7,6 +7,7 @@ Object.assign(EN, {
 
 /* ============================ 1. APPENDICITIS ============================ */
 appendicitis: {
+  caveat: 'The likelihood ratios are educational and uncalibrated; a low Alvarado score does not exclude appendicitis, especially in women and older adults.',
   name: 'Acute appendicitis',
   short: 'Right iliac fossa pain, migration, local peritonitis. Alvarado score, imaging, early appendectomy.',
   pearls: [
@@ -159,6 +160,7 @@ appendicitis: {
 
 /* ============================ 2. CHOLECYSTITIS ============================ */
 cholecystitis: {
+  caveat: 'The Tokyo 2018 grade is validated for acute calculous cholecystitis; it does not apply to cirrhosis, acalculous cholecystitis or the post-cholecystectomy state.',
   name: 'Acute cholecystitis',
   short: 'Right upper quadrant pain, Murphy’s sign, fever. Tokyo 2018 grade, early cholecystectomy.',
   pearls: [
@@ -295,6 +297,7 @@ cholecystitis: {
 
 /* ============================ 3. PANCREATITIS ============================ */
 pancreatitis: {
+  caveat: 'BISAP predicts 24-hour mortality but does not determine the need for CT and does not replace the Atlanta assessment of organ failure.',
   name: 'Acute pancreatitis',
   short: 'Band-like epigastric pain, lipase > 3 × ULN. BISAP, lactated Ringer’s, early feeding, step-up for necrosis.',
   pearls: [
@@ -442,6 +445,7 @@ pancreatitis: {
 
 /* ============================ 4. DIVERTICULITIS ============================ */
 diverticulitis: {
+  caveat: 'CT is the reference test; ultrasound is operator-dependent. The plan does not account for local resistance patterns or antibiotic availability.',
   name: 'Acute diverticulitis',
   short: 'Left lower quadrant pain, fever, leucocytosis. CT, Hinchey stage, selective antibiotics, abscess drainage.',
   pearls: [
@@ -573,6 +577,7 @@ diverticulitis: {
 
 /* ============================ 5. INCARCERATED HERNIA ============================ */
 hernia: {
+  caveat: 'The strangulation index is an indicative heuristic built from guideline risk factors, not a validated score; the clinical picture outweighs the point total.',
   name: 'Incarcerated hernia',
   short: 'Irreducible tender lump, features of bowel obstruction. Emergency surgery; reduction only under strict criteria.',
   pearls: [
@@ -709,6 +714,7 @@ hernia: {
 
 /* ============================ 6. PERFORATED ULCER ============================ */
 perforation: {
+  caveat: 'Boey was validated for perforated duodenal ulcer; for perforation at other sites the estimate is indicative only.',
   name: 'Perforated peptic ulcer',
   short: 'Sudden severe pain, board-like abdomen, free air. Boey score, emergency repair, PPI and antibiotics.',
   pearls: [
@@ -852,6 +858,7 @@ perforation: {
 
 /* ============================ 7. BLEEDING ULCER ============================ */
 bleeding: {
+  caveat: 'Glasgow–Blatchford predicts the need for intervention, not mortality, and does not apply to variceal bleeding.',
   name: 'Bleeding peptic ulcer',
   short: 'Haematemesis, melena, anaemia. Glasgow–Blatchford, high-dose PPI, endoscopic haemostasis, TAE or surgery.',
   pearls: [
@@ -996,6 +1003,7 @@ bleeding: {
 
 /* ============================ 8. MESENTERIC ISCHAEMIA ============================ */
 ischemia: {
+  caveat: 'Diagnosis is often delayed: a normal CT at an early stage does not exclude ischaemia, and CT angiography remains the test of choice when suspected.',
   name: 'Acute mesenteric ischaemia',
   short: 'Pain out of proportion, atrial fibrillation, lactate. Immediate CT angiography, revascularisation, bowel resection.',
   pearls: [
@@ -1131,6 +1139,7 @@ ischemia: {
 
 /* ============================ 9. BOWEL OBSTRUCTION ============================ */
 obstruction: {
+  caveat: 'Absent rectal gas and air-fluid levels on plain film do not exclude strangulation; CT is preferred when in doubt.',
   name: 'Acute intestinal obstruction',
   short: 'Colicky pain, distension, vomiting, no flatus. CT, nasogastric tube, fluids; surgery for strangulation.',
   pearls: [
@@ -1278,6 +1287,7 @@ obstruction: {
 
 /* ============================ 10. ABDOMINAL TRAUMA ============================ */
 trauma: {
+  caveat: 'FAST is operator-dependent and does not exclude retroperitoneal injury; in an unstable patient the decision to operate is made without CT.',
   name: 'Abdominal trauma',
   short: 'Mechanism, pain, instability. FAST and CT, damage control, non-operative management of solid organ injury.',
   pearls: [
@@ -1427,6 +1437,7 @@ const DISEASES_EN = DISEASES.map(d => {
   const e = EN[d.id];
   return {
     ...d,
+    evidence: { ...d.evidence, caveat: e.caveat },
     name: e.name,
     short: e.short,
     pearls: e.pearls,

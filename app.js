@@ -31,6 +31,47 @@ function currentDataset() {
   return LANG === 'en' ? DISEASES_EN : DISEASES;
 }
 
+/* ---------------- evidence ---------------- */
+
+function evidenceOf(d) {
+  return d.evidence || { reviewed: null, findings: [], score: [], plan: [], caveat: '' };
+}
+
+/* Источники модуля в порядке нумерации ссылок: признаки → шкала → план. */
+function moduleSources(d) {
+  const ev = evidenceOf(d);
+  const ids = [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || [])])];
+  return ids.map(id => SOURCE_BY_ID.get(id)).filter(Boolean);
+}
+
+function sourceNumbers(d) {
+  const numbers = new Map();
+  moduleSources(d).forEach((s, i) => numbers.set(s.id, i + 1));
+  return numbers;
+}
+
+function formatReviewDate(iso) {
+  if (!iso) return '';
+  const date = new Date(iso + 'T00:00:00Z');
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(LANG === 'en' ? 'en-GB' : 'ru-RU', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+  });
+}
+
+function refsFor(d, ids) {
+  if (!ids || !ids.length) return '';
+  const numbers = sourceNumbers(d);
+  const byId = new Map(moduleSources(d).map(s => [s.id, s]));
+  const refs = ids.filter(id => numbers.has(id)).map(id => {
+    const n = numbers.get(id);
+    const title = byId.get(id).title;
+    return '<a class="ref" href="method.html#ref-' + esc(id) + '" title="' +
+      esc(t('evidence.citationAria', { n, title })) + '">' + n + '</a>';
+  });
+  return refs.length ? '<sup class="refs">' + refs.join('') + '</sup>' : '';
+}
+
 function getDisease() {
   return currentDataset().find(d => d.id === state.diseaseId);
 }
@@ -198,6 +239,7 @@ function renderCase() {
   renderStep(d);
   renderConclusion(d);
   renderPlan(d);
+  renderEvidence(d);
   renderAudit(d);
 }
 
@@ -271,6 +313,7 @@ function renderStep(d) {
   }).join('');
 
   const answerLabel = val => val === 'yes' ? t('answer.yes') : val === 'no' ? t('answer.no') : t('answer.unknown');
+  const findingRefs = refsFor(d, evidenceOf(d).findings);
   const findings = active ? active.findings.map(f => {
     const v = state.answers[f.id] || 'unknown';
     const seg = ['yes', 'no', 'unknown'].map(val =>
@@ -278,7 +321,7 @@ function renderStep(d) {
         answerLabel(val) +
       '</button>'
     ).join('');
-    return '<div class="frow"><span class="fl">' + esc(f.t) + '</span><div class="seg">' + seg + '</div></div>';
+    return '<div class="frow"><span class="fl">' + esc(f.t) + findingRefs + '</span><div class="seg">' + seg + '</div></div>';
   }).join('') : '';
 
   const answered = active ? active.findings.filter(f => state.answers[f.id] === 'yes' || state.answers[f.id] === 'no').length : 0;
@@ -375,7 +418,7 @@ function renderConclusion(d) {
 
   const scoreHtml = score ?
     '<div class="score-box">' +
-      '<div class="score-head"><b>' + esc(score.name) + '</b><span>' + score.total + ' / ' + score.max + ' · ' + esc(score.band.label) + '</span></div>' +
+      '<div class="score-head"><b>' + esc(score.name) + refsFor(d, evidenceOf(d).score) + '</b><span>' + score.total + ' / ' + score.max + ' · ' + esc(score.band.label) + '</span></div>' +
       '<div class="score-items">' + score.items.map(it =>
         '<span class="score-item' + (it.hit ? ' hit' : '') + '"><span class="tick">' + (it.hit ? '✓' : '') + '</span>' + esc(it.label) + ' (' + it.points + ')</span>'
       ).join('') + '</div>' +
@@ -426,6 +469,53 @@ function renderPlan(d) {
         ).join('') +
         (sev.drivers.length ? '<p class="ddx-note">' + t('plan.drivers', { list: sev.drivers.map(esc).join('; ') }) + '</p>' : '') +
         '<p class="ddx-note">' + t('plan.doses') + '</p>' +
+        '<p class="src-line">' + t('evidence.source') + ': ' + refsFor(d, evidenceOf(d).plan) +
+          '<span class="src-line-sep">·</span>' + t('evidence.reviewed') + ' ' +
+          '<time datetime="' + esc(evidenceOf(d).reviewed || '') + '">' + esc(formatReviewDate(evidenceOf(d).reviewed)) + '</time>' +
+          '<span class="src-line-sep">·</span><a href="method.html">' + t('evidence.method') + '</a></p>' +
+      '</div>' +
+    '</section>';
+}
+
+/* ---------------- evidence card ---------------- */
+
+function renderEvidence(d) {
+  const el = $('#evidence');
+  if (!el) return;
+  const ev = evidenceOf(d);
+  const sources = moduleSources(d);
+  if (!sources.length) { el.innerHTML = ''; return; }
+  const numbers = sourceNumbers(d);
+  const group = (label, ids) => {
+    const refs = (ids || []).filter(id => numbers.has(id));
+    if (!refs.length) return '';
+    return '<span class="src-group"><b>' + esc(label) + '</b>' +
+      refs.map(id => '<a class="ref" href="method.html#ref-' + esc(id) + '">' + numbers.get(id) + '</a>').join('') +
+      '</span>';
+  };
+  const groups = [
+    group(t('evidence.findingsGroup'), ev.findings),
+    group(t('evidence.scoreGroup'), ev.score),
+    group(t('evidence.planGroup'), ev.plan)
+  ].filter(Boolean).join('');
+
+  el.innerHTML =
+    '<section class="section evidence" id="evidence-card">' +
+      '<div class="section-head"><h2>' + t('evidence.title') + '</h2>' +
+        '<span class="tag">' + t('evidence.count', { n: sources.length }) + '</span></div>' +
+      '<div class="section-body">' +
+        '<p class="evidence-meta">' + t('evidence.reviewed') + ' ' +
+          '<time datetime="' + esc(ev.reviewed || '') + '">' + esc(formatReviewDate(ev.reviewed)) + '</time>' +
+          ' <span class="empty">' + t('evidence.reviewNote') + '</span></p>' +
+        (ev.caveat ? '<p class="caveat"><b>' + t('evidence.caveat') + '.</b> ' + esc(ev.caveat) + '</p>' : '') +
+        '<div class="src-groups">' + groups + '</div>' +
+        '<ol class="src-list">' + sources.map(s =>
+          '<li><span class="n">' + numbers.get(s.id) + '</span><div>' +
+            '<a href="method.html#ref-' + esc(s.id) + '">' + esc(s.title) + '</a>' +
+            '<span class="src-meta">' + esc(s.authors) + ' ' + esc(s.journal) + ', ' + s.year + '.</span>' +
+          '</div></li>'
+        ).join('') + '</ol>' +
+        '<p class="src-line"><a href="method.html">' + t('evidence.methodGo') + '</a></p>' +
       '</div>' +
     '</section>';
 }
@@ -507,6 +597,14 @@ function exportCase(d) {
     posterior: topDiagnoses(d, posterior(d), d.differential.length),
     score: ctx.score,
     finalized: state.finalized,
+    version: APP_VERSION,
+    evidence: {
+      reviewed: evidenceOf(d).reviewed,
+      caveat: evidenceOf(d).caveat,
+      sources: moduleSources(d).map(s => ({
+        id: s.id, title: s.title, authors: s.authors, journal: s.journal, year: s.year, url: s.url
+      }))
+    },
     audit: localizedAudit(d).map(a => ({
       kind: a.kind,
       step: a.step,
@@ -566,11 +664,6 @@ $('#btn-print').addEventListener('click', () => {
 document.querySelectorAll('.lang-switch button').forEach(b => {
   b.addEventListener('click', () => setLanguage(b.dataset.lang, true));
 });
-
-$('#btn-method').addEventListener('click', () => { $('#modal').hidden = false; });
-$('#btn-close-modal').addEventListener('click', () => { $('#modal').hidden = true; });
-$('#modal').addEventListener('click', e => { if (e.target === $('#modal')) $('#modal').hidden = true; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').hidden = true; });
 
 ['p-age', 'p-sex', 'p-egfr', 'p-preg', 'p-pen', 'p-ac', 'p-imm'].forEach(id => {
   document.getElementById(id).addEventListener('change', () => {

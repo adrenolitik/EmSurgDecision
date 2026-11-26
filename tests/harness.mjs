@@ -74,7 +74,7 @@ export function createEngine() {
 
   const shim = `
 globalThis.__engine = {
-  DISEASES, DISEASES_EN, UI,
+  DISEASES, DISEASES_EN, UI, SOURCES, SOURCE_BY_ID, APP_VERSION,
   get LANG() { return LANG; },
   get lang() { return LANG; },
   setLanguage, t, onLanguageChange, detectLanguage, state,
@@ -82,7 +82,7 @@ globalThis.__engine = {
   localizedAudit, openDisease, commitStage, finalize, caseContext, getDisease
 };`;
 
-  for (const file of ['data.js', 'data.en.js', 'i18n.js', 'app.js']) {
+  for (const file of ['sources.js', 'data.js', 'data.en.js', 'i18n.js', 'app.js']) {
     const source = fs.readFileSync(new URL(file, ROOT), 'utf8') + '\n';
     vm.runInContext(source, ctx, { filename: file });
   }

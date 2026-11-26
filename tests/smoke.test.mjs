@@ -112,11 +112,57 @@ test('smoke: страница рендерится и считает случа�
   assert.match(english.audit, /History and symptoms/);
   assert.equal(english.stored, 'en');
 
-  assert.deepEqual(errors, [], 'в консоли и сети не должно быть ошибок');
+  const evidence = await page.evaluate(() => ({
+    title: document.querySelector('#evidence .section-head h2')?.textContent,
+    reviewed: document.querySelector('#evidence time')?.getAttribute('datetime'),
+    sources: document.querySelectorAll('#evidence .src-list li').length,
+    groups: document.querySelectorAll('#evidence .src-group').length,
+    caveat: document.querySelector('#evidence .caveat')?.textContent,
+    findings: document.querySelectorAll('#step .frow').length,
+    rowsWithCitation: [...document.querySelectorAll('#step .frow')].filter(row => row.querySelector('.ref')).length,
+    citations: [...document.querySelectorAll('#step .frow .ref')].map(a => a.getAttribute('href'))
+  }));
+  assert.match(evidence.title, /Sources and review/);
+  assert.match(evidence.reviewed, /^\d{4}-\d{2}-\d{2}$/, 'у карточки должна быть дата пересмотра');
+  assert.ok(evidence.sources >= 2, 'в карточке должен быть список источников');
+  assert.ok(evidence.groups >= 2, 'источники должны быть сгруппированы по признакам/шкале/плану');
+  assert.match(evidence.caveat, /Limitation/);
+  assert.equal(evidence.rowsWithCitation, evidence.findings, 'каждый признак должен иметь ссылку на источник');
+  assert.ok(evidence.citations.every(href => /^method\.html#ref-[a-z0-9-]+$/.test(href)));
 
-  const json = await page.evaluate(() => {
-    const btn = document.createElement('button');
-    return typeof btn.click === 'function';
-  });
-  assert.equal(json, true);
+  await page.goto(base + 'method.html', { waitUntil: 'networkidle0' });
+  const methodPage = await page.evaluate(hashes => ({
+    biblio: [...document.querySelectorAll('#bibliography > li')].map(li => li.id),
+    modules: document.querySelectorAll('#modules tr').length,
+    reviewed: [...document.querySelectorAll('#modules time')].map(t => t.getAttribute('datetime')),
+    moduleRefs: [...document.querySelectorAll('#modules .module-src .ref')].map(a => a.getAttribute('href')),
+    allRefsResolve: [...document.querySelectorAll('#modules .module-src .ref')]
+      .every(a => !!document.getElementById(a.getAttribute('href').slice(1))),
+    citationTargetsResolve: hashes.every(href => !!document.getElementById(href.split('#')[1])),
+    externalLinks: [...document.querySelectorAll('#bibliography .src-link')].every(a => a.href.startsWith('https://')),
+    title: document.querySelector('.method-intro h2')?.textContent
+  }), evidence.citations);
+
+  assert.ok(methodPage.biblio.length >= 10, 'библиография должна быть отрисована');
+  assert.equal(new Set(methodPage.biblio).size, methodPage.biblio.length, 'якоря библиографии должны быть уникальны');
+  assert.equal(methodPage.modules, 10, 'в таблице должен быть один строка на модуль');
+  assert.ok(methodPage.reviewed.every(date => /^\d{4}-\d{2}-\d{2}$/.test(date)), 'у каждого модуля есть дата пересмотра');
+  assert.ok(methodPage.moduleRefs.length >= 10);
+  assert.equal(methodPage.allRefsResolve, true, 'ссылки модулей должны вести к записям библиографии');
+  assert.equal(methodPage.citationTargetsResolve, true, 'ссылки из модулей должны существовать на странице методики');
+  assert.equal(methodPage.externalLinks, true, 'внешние ссылки должны быть https');
+  assert.match(methodPage.title, /Methodology/);
+
+  await page.click('.lang-switch button[data-lang="ru"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'ru');
+  const methodRu = await page.evaluate(() => ({
+    title: document.querySelector('.method-intro h2')?.textContent,
+    module: document.querySelector('#modules tr b')?.textContent,
+    biblio: document.querySelectorAll('#bibliography > li').length
+  }));
+  assert.match(methodRu.title, /Методика/);
+  assert.equal(methodRu.module, 'Острый аппендицит');
+  assert.equal(methodRu.biblio, methodPage.biblio.length);
+
+  assert.deepEqual(errors, [], 'в консоли и сети не должно быть ошибок');
 });

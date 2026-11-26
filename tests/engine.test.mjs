@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEngine } from './harness.mjs';
+import { createEngine, readFile } from './harness.mjs';
 import { CASES, answersFor } from './cases.mjs';
 
 const { engine, ctx } = createEngine();
@@ -209,6 +209,73 @@ test('переключение языка меняет тексты и сохр�
   assert.equal(t('nav.print'), 'Печать');
   assert.equal(engine.getDisease().name, 'Острый аппендицит');
   assert.equal(ctx.localStorage.getItem('surgdecision.lang'), 'ru');
+});
+
+test('доказательная база: дата пересмотра, источники и ограничения у каждого модуля', () => {
+  const sourceIds = new Set(engine.SOURCES.map(s => s.id));
+  const today = new Date().toISOString().slice(0, 10);
+  for (const [i, d] of DISEASES.entries()) {
+    const ev = d.evidence;
+    assert.ok(ev, d.id + ': нет блока evidence');
+    assert.match(ev.reviewed, /^\d{4}-\d{2}-\d{2}$/, d.id + ': дата пересмотра в формате ISO');
+    const date = new Date(ev.reviewed + 'T00:00:00Z');
+    assert.ok(!Number.isNaN(date.getTime()), d.id + ': невалидная дата пересмотра');
+    assert.ok(ev.reviewed <= today, d.id + ': дата пересмотра в будущем');
+    assert.ok(Number(ev.reviewed.slice(0, 4)) >= 2024, d.id + ': дата пересмотра слишком старая');
+    for (const group of ['findings', 'score', 'plan']) {
+      assert.ok(Array.isArray(ev[group]), d.id + ': evidence.' + group + ' должен быть массивом');
+      for (const id of ev[group]) assert.ok(sourceIds.has(id), d.id + ': неизвестный источник ' + id);
+      assert.equal(new Set(ev[group]).size, ev[group].length, d.id + ': повтор источника в evidence.' + group);
+    }
+    assert.ok(ev.findings.length >= 1, d.id + ': у признаков нет источников');
+    assert.ok(ev.plan.length >= 1, d.id + ': у плана нет источников');
+    assert.equal(ev.score.length > 0, !!d.score, d.id + ': источники шкалы должны быть ровно при наличии шкалы');
+    nonEmptyString(ev.caveat, d.id + ': ограничение модуля');
+
+    const en = DISEASES_EN[i];
+    assert.equal(en.evidence.reviewed, ev.reviewed, d.id + ': дата пересмотра RU/EN');
+    assert.deepEqual([...en.evidence.findings], [...ev.findings], d.id + ': источники признаков RU/EN');
+    assert.deepEqual([...en.evidence.score], [...ev.score], d.id + ': источники шкалы RU/EN');
+    assert.deepEqual([...en.evidence.plan], [...ev.plan], d.id + ': источники плана RU/EN');
+    assert.notEqual(en.evidence.caveat, ev.caveat, d.id + ': ограничение модуля не переведено');
+    nonEmptyString(en.evidence.caveat, d.id + ': ограничение модуля EN');
+  }
+});
+
+test('библиография: уникальные id, https-ссылки, годы и использование', () => {
+  const { SOURCES } = engine;
+  assert.ok(SOURCES.length >= 10, 'слишком короткая библиография');
+  assert.equal(new Set(SOURCES.map(s => s.id)).size, SOURCES.length, 'id источников должны быть уникальны');
+  for (const s of SOURCES) {
+    assert.match(s.id, /^[a-z0-9-]+$/, 'id источника: ' + s.id);
+    for (const field of ['authors', 'title', 'journal']) nonEmptyString(s[field], s.id + '.' + field);
+    assert.ok(Number.isInteger(s.year) && s.year >= 1980 && s.year <= 2026, s.id + ': год вне 1980–2026');
+    assert.ok(/^https:\/\//.test(s.url), s.id + ': ссылка должна быть https');
+    assert.ok(['guideline', 'score', 'classification'].includes(s.kind), s.id + ': неизвестный тип источника');
+    nonEmptyString(engine.t('source.' + s.kind), s.id + ': тип источника не переведён');
+  }
+  const used = new Set(DISEASES.flatMap(d => [
+    ...d.evidence.findings, ...d.evidence.score, ...d.evidence.plan
+  ]));
+  for (const s of SOURCES) assert.ok(used.has(s.id), s.id + ': источник не используется ни одним модулем');
+});
+
+test('страницы: методика подключена, модальное окно удалено', () => {
+  const index = readFile('index.html');
+  const method = readFile('method.html');
+  assert.match(index, /href="method\.html"/, 'ссылка на страницу методики');
+  assert.match(index, /<script src="sources\.js"><\/script>/, 'каталог источников подключён до движка');
+  assert.ok(index.indexOf('sources.js') < index.indexOf('app.js'), 'sources.js должен загружаться до app.js');
+  assert.doesNotMatch(index, /id="modal"/, 'модальное окно методики должно быть заменено страницей');
+  assert.match(method, /id="bibliography"/);
+  assert.match(method, /id="modules"/);
+  assert.match(method, /<script src="sources\.js"><\/script>/);
+  assert.match(method, /<script src="method\.js"><\/script>/);
+  assert.ok(!('modal.title' in UI) && !('modal.p1' in UI), 'ключи модального окна должны быть перенесены в method.*');
+  for (const key of ['method.pageTitle', 'method.evidenceTitle', 'method.limitsTitle', 'method.bibTitle', 'evidence.title', 'evidence.reviewed']) {
+    nonEmptyString(t(key), 'UI.' + key);
+  }
+  assert.ok(engine.APP_VERSION, 'версия приложения');
 });
 
 test('план лечения и степень тяжести заполнены на обоих языках', () => {

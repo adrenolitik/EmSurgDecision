@@ -56,6 +56,9 @@ python -m http.server 5173 --bind 127.0.0.1
 | `data.en.js` | Английские тексты; числовые таблицы берутся из `data.js` |
 | `i18n.js` | Словари интерфейса, определение и переключение языка |
 | `app.js` | Движок решений, расчёты, рендер и экспорт |
+| `sources.js` | Каталог источников: руководства, шкалы, DOI и ссылки PubMed |
+| `method.html`, `method.js` | Страница методики, границ применимости, дат пересмотра и библиографии |
+| `tests/`, `.github/workflows/ci.yml` | Регрессионные тесты (golden, шкалы, RU/EN, headless-браузер) и CI |
 
 ---
 
@@ -119,3 +122,6 @@ Open http://127.0.0.1:5173.
 | `data.en.js` | English text; numeric tables stay in `data.js` |
 | `i18n.js` | UI dictionaries, language detection and switching |
 | `app.js` | Decision engine, calculations, rendering and export |
+| `sources.js` | Source catalog: guidelines, scores, DOIs and PubMed links |
+| `method.html`, `method.js` | Methodology, limits of applicability, review dates and bibliography |
+| `tests/`, `.github/workflows/ci.yml` | Regression tests (golden, scores, RU/EN, headless browser) and CI |

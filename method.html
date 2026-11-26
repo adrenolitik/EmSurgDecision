@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Методика и границы применимости — SurgDecision</title>
+<meta name="description" content="Методика, доказательная база, даты пересмотра и границы применимости SurgDecision." data-i18n-attr="content:method.lead">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' fill='%23fbf8f0' text-anchor='middle'%3ESD%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="method-page">
+
+<header class="topbar">
+  <div class="brand">
+    <a class="brand-mark" href="index.html">SD</a>
+    <div class="brand-text">
+      <h1><a href="index.html">SurgDecision</a></h1>
+      <p data-i18n="brand.subtitle">Экстренная хирургия · аудируемые решения</p>
+    </div>
+  </div>
+  <nav class="topnav">
+    <div class="lang-switch" role="group" data-i18n-attr="aria-label:lang.label">
+      <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <a class="ghost" href="index.html" data-i18n="method.back">← Вернуться к приложению</a>
+  </nav>
+</header>
+
+<main class="method-main">
+  <section class="section method-intro">
+    <div class="section-body">
+      <p class="eyebrow" data-i18n="evidence.method">Методика и границы применимости</p>
+      <h2 data-i18n="method.pageTitle">Методика и границы применимости</h2>
+      <p class="lead" data-i18n="method.lead">
+        Как SurgDecision получает вероятности, откуда взяты шкалы и планы, что инструмент не умеет
+        и как проверить любое клиническое утверждение модуля.
+      </p>
+      <p class="method-stamp" id="stamp"></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 data-i18n="method.howTitle">Как принимается решение</h2></div>
+    <div class="section-body method-prose">
+      <h3 data-i18n="method.s1Title">Типизированный шаг вместо текста</h3>
+      <p data-i18n="method.s1Text"></p>
+      <h3 data-i18n="method.s2Title">Дифференциальный диагноз</h3>
+      <p data-i18n="method.s2Text"></p>
+      <h3 data-i18n="method.s3Title">Выбор следующего действия</h3>
+      <p data-i18n="method.s3Text"></p>
+      <h3 data-i18n="method.s4Title">Лечение</h3>
+      <p data-i18n="method.s4Text"></p>
+    </div>
+  </section>
+
+  <section class="section" id="evidence-base">
+    <div class="section-head"><h2 data-i18n="method.evidenceTitle">Доказательная база</h2></div>
+    <div class="section-body method-prose">
+      <p data-i18n="method.evidenceP1"></p>
+      <p data-i18n="method.evidenceP2"></p>
+      <p data-i18n="method.evidenceP3"></p>
+    </div>
+  </section>
+
+  <section class="section" id="limits">
+    <div class="section-head"><h2 data-i18n="method.limitsTitle">Границы применимости</h2></div>
+    <div class="section-body method-prose">
+      <p data-i18n="method.limitsP1"></p>
+      <p data-i18n="method.limitsP2"></p>
+      <p data-i18n="method.limitsP3"></p>
+    </div>
+  </section>
+
+  <section class="section" id="review">
+    <div class="section-head"><h2 data-i18n="method.reviewTitle">Пересмотр и дата</h2></div>
+    <div class="section-body method-prose">
+      <p data-i18n="method.reviewP1"></p>
+      <p data-i18n="method.reviewP2"></p>
+    </div>
+  </section>
+
+  <section class="section" id="verify">
+    <div class="section-head"><h2 data-i18n="method.verifyTitle">Как проверить утверждение</h2></div>
+    <div class="section-body method-prose">
+      <p data-i18n="method.verifyP1"></p>
+    </div>
+  </section>
+
+  <section class="section" id="modules-section">
+    <div class="section-head"><h2 data-i18n="method.modulesTitle">Модули, даты пересмотра и ограничения</h2></div>
+    <div class="section-body">
+      <div class="method-table-wrap">
+        <table class="method-table">
+          <thead>
+            <tr>
+              <th data-i18n="method.colModule">Модуль</th>
+              <th data-i18n="method.colReviewed">Пересмотрено</th>
+              <th data-i18n="method.colSources">Источники</th>
+              <th data-i18n="method.colCaveat">Ограничение</th>
+            </tr>
+          </thead>
+          <tbody id="modules"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="bibliography-section">
+    <div class="section-head"><h2 data-i18n="method.bibTitle">Библиография</h2></div>
+    <div class="section-body">
+      <p class="ddx-note" data-i18n="method.bibNote"></p>
+      <ul class="biblio" id="bibliography"></ul>
+    </div>
+  </section>
+
+  <p class="method-disclaimer" data-i18n="method.disclaimer"></p>
+</main>
+
+<footer class="foot">
+  <p data-i18n="footer.text">
+    SurgDecision · демонстрационная система поддержки решений. Решение всегда остаётся за хирургом.
+  </p>
+</footer>
+
+<script src="sources.js"></script>
+<script src="data.js"></script>
+<script src="data.en.js"></script>
+<script src="i18n.js"></script>
+<script src="method.js"></script>
+</body>
+</html>
