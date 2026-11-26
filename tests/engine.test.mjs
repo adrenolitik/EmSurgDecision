@@ -1,0 +1,245 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEngine } from './harness.mjs';
+import { CASES, answersFor } from './cases.mjs';
+
+const { engine, ctx } = createEngine();
+const { DISEASES, DISEASES_EN, UI, state, t, setLanguage, posterior, currentScore, caseContext } = engine;
+
+const close = (a, b, eps = 1e-12) => Math.abs(a - b) <= eps;
+const nonEmptyString = (value, where) => {
+  assert.equal(typeof value, 'string', where + ' должен быть строкой');
+  assert.ok(value.trim().length > 0, where + ' не должен быть пустым');
+};
+
+test('данные: 10 состояний с уникальными id и обязательными полями', () => {
+  assert.equal(DISEASES.length, 10);
+  const ids = DISEASES.map(d => d.id);
+  assert.equal(new Set(ids).size, ids.length, 'id состояний должны быть уникальны');
+  for (const d of DISEASES) {
+    for (const field of ['name', 'short', 'icd', 'accent']) nonEmptyString(d[field], d.id + '.' + field);
+    assert.ok(Array.isArray(d.pearls) && d.pearls.length >= 2, d.id + ': нужны жемчужины');
+    assert.ok(Array.isArray(d.redFlags) && d.redFlags.length >= 2, d.id + ': нужны красные флаги');
+    d.pearls.forEach((p, i) => nonEmptyString(p, d.id + '.pearls[' + i + ']'));
+    d.redFlags.forEach((p, i) => nonEmptyString(p, d.id + '.redFlags[' + i + ']'));
+    assert.equal(typeof d.severity, 'function', d.id + ': severity()');
+    assert.equal(typeof d.plan, 'function', d.id + ': plan()');
+    assert.ok(d.differential.length >= 4, d.id + ': дифференциал слишком короткий');
+    assert.ok(d.stages.length >= 3, d.id + ': нужно не менее трёх этапов');
+  }
+});
+
+test('приоры: положительны и нормированы на 1 для каждого состояния', () => {
+  for (const d of DISEASES) {
+    const diffIds = d.differential.map(x => x.id);
+    assert.deepEqual(Object.keys(d.priors).sort(), [...diffIds].sort(), d.id + ': ключи приоров должны совпадать с дифференциалом');
+    let sum = 0;
+    for (const id of diffIds) {
+      const p = d.priors[id];
+      assert.ok(typeof p === 'number' && p > 0 && p < 1, d.id + ': приор ' + id + ' вне (0,1)');
+      sum += p;
+    }
+    assert.ok(close(sum, 1, 1e-9), d.id + ': сумма приоров ' + sum);
+  }
+});
+
+test('отношения правдоподобия: адресаты существуют, пары положительны и правдоподобны', () => {
+  for (const d of DISEASES) {
+    const diffIds = new Set(d.differential.map(x => x.id));
+    const stageIds = new Set(d.stages.map(st => st.id));
+    const findingIds = new Set();
+    for (const st of d.stages) {
+      assert.ok(stageIds.has(st.id), d.id + ': этап ' + st.id + ' не найден');
+      assert.ok(Array.isArray(st.findings) && st.findings.length > 0, d.id + '/' + st.id + ': нет признаков');
+      for (const required of st.requires || []) {
+        assert.ok(stageIds.has(required), d.id + '/' + st.id + ': requires ссылается на ' + required);
+        assert.notEqual(required, st.id, d.id + '/' + st.id + ': этап требует сам себя');
+      }
+      for (const f of st.findings) {
+        assert.ok(!findingIds.has(f.id), d.id + ': признак ' + f.id + ' встречается дважды');
+        findingIds.add(f.id);
+        nonEmptyString(f.t, d.id + '/' + f.id + '.t');
+        assert.ok(f.lr && typeof f.lr === 'object', d.id + '/' + f.id + ': нет таблицы LR');
+        let entries = 0;
+        for (const [target, pair] of Object.entries(f.lr)) {
+          assert.ok(diffIds.has(target), d.id + '/' + f.id + ': LR для неизвестного ' + target);
+          assert.ok(Array.isArray(pair) && pair.length === 2, d.id + '/' + f.id + '/' + target + ': нужна пара LR+/LR−');
+          for (const lr of pair) {
+            assert.ok(typeof lr === 'number' && Number.isFinite(lr), d.id + '/' + f.id + ': LR не число');
+            assert.ok(lr > 0.05 && lr <= 20, d.id + '/' + f.id + ': LR ' + lr + ' вне разумных границ (0.05–20]');
+          }
+          entries++;
+        }
+        assert.ok(entries > 0, d.id + '/' + f.id + ': ни одного LR');
+      }
+    }
+    const firstStage = d.stages[0];
+    assert.equal((firstStage.requires || []).length, 0, d.id + ': первый этап не должен требовать предыдущих');
+  }
+});
+
+test('шкалы: границы, непрерывность диапазонов и максимум', () => {
+  for (const d of DISEASES) {
+    if (!d.score) continue;
+    const s = d.score;
+    nonEmptyString(s.name, d.id + '.score.name');
+    assert.ok(Number.isInteger(s.max) && s.max > 0, d.id + ': max шкалы');
+    const findingIds = new Set(d.stages.flatMap(st => st.findings.map(f => f.id)));
+    for (const item of s.items) {
+      assert.ok(Number.isInteger(item.points) && item.points >= 0, d.id + ': баллы должны быть целыми');
+      if (item.finding) assert.ok(findingIds.has(item.finding), d.id + ': шкала ссылается на признак ' + item.finding);
+      else assert.equal(typeof item.auto, 'function', d.id + ': пункт шкалы без finding и auto');
+    }
+    assert.ok(s.bands.length >= 2, d.id + ': нужны диапазоны шкалы');
+    let expectedMin = 0;
+    for (const [i, band] of s.bands.entries()) {
+      assert.equal(band.min, expectedMin, d.id + ': разрыв или перекрытие диапазонов на позиции ' + i);
+      assert.ok(band.max >= band.min, d.id + ': пустой диапазон ' + i);
+      expectedMin = band.max + 1;
+      nonEmptyString(band.label, d.id + '.bands[' + i + '].label');
+      nonEmptyString(band.note, d.id + '.bands[' + i + '].note');
+    }
+    assert.equal(expectedMin - 1, s.max, d.id + ': диапазоны должны покрывать 0…max');
+  }
+});
+
+test('шкалы: сумма баллов не выходит за 0…max при любых ответах', () => {
+  const diseasesById = new Map(DISEASES.map(d => [d.id, d]));
+  for (const caseDef of CASES) {
+    const d = diseasesById.get(caseDef.id);
+    const allFindings = d.stages.flatMap(st => st.findings.map(f => f.id));
+    const sets = [{}, answersFor(caseDef)];
+    for (const v of ['yes', 'no']) sets.push(Object.fromEntries(allFindings.map(id => [id, v])));
+    for (const answers of sets) {
+      state.diseaseId = d.id;
+      state.answers = answers;
+      state.patient = { ...caseDef.patient };
+      if (!d.score) { assert.equal(currentScore(d), null); continue; }
+      const score = currentScore(d);
+      assert.ok(score.total >= 0 && score.total <= d.score.max, d.id + ': сумма ' + score.total + ' вне 0…' + d.score.max);
+      assert.ok(score.band && score.band.label, d.id + ': диапазон не найден для ' + score.total);
+      assert.ok(score.total >= score.band.min && score.total <= score.band.max, d.id + ': диапазон не соответствует сумме');
+    }
+  }
+});
+
+test('апостериорные вероятности: сумма 1, пустые ответы = приоры', () => {
+  for (const d of DISEASES) {
+    state.diseaseId = d.id;
+    state.answers = {};
+    const prior = posterior(d);
+    for (const x of d.differential) {
+      assert.ok(close(prior[x.id], d.priors[x.id], 1e-9), d.id + ': приор ' + x.id + ' искажён');
+    }
+    const sum = Object.values(prior).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - 1) < 1e-12, d.id + ': сумма апостериорных ' + sum);
+    for (const caseDef of CASES.filter(c => c.id === d.id)) {
+      state.answers = answersFor(caseDef);
+      const post = posterior(d);
+      assert.ok(Math.abs(Object.values(post).reduce((a, b) => a + b, 0) - 1) < 1e-12, d.id + ': сумма после ответов');
+      for (const p of Object.values(post)) assert.ok(p > 0 && p <= 1, d.id + ': вероятность вне (0,1]');
+    }
+  }
+});
+
+test('полнота RU/EN: одинаковые структуры и непустые переводы', () => {
+  assert.equal(DISEASES_EN.length, DISEASES.length);
+  for (const [i, ru] of DISEASES.entries()) {
+    const en = DISEASES_EN[i];
+    assert.equal(en.id, ru.id, 'порядок состояний RU/EN должен совпадать');
+    assert.notEqual(en.name, ru.name, en.id + ': английское название не переведено');
+    for (const field of ['name', 'short', 'icd']) nonEmptyString(en[field], en.id + '.' + field);
+    en.pearls.forEach((p, k) => nonEmptyString(p, en.id + '.pearls[' + k + ']'));
+    en.redFlags.forEach((p, k) => nonEmptyString(p, en.id + '.redFlags[' + k + ']'));
+    assert.equal(en.pearls.length, ru.pearls.length);
+    assert.equal(en.redFlags.length, ru.redFlags.length);
+    assert.deepEqual(en.differential.map(x => x.id), ru.differential.map(x => x.id));
+    en.differential.forEach(x => nonEmptyString(x.label, en.id + '.differential.' + x.id));
+    assert.deepEqual(en.stages.map(s => s.id), ru.stages.map(s => s.id));
+    for (const [k, enStage] of en.stages.entries()) {
+      const ruStage = ru.stages[k];
+      nonEmptyString(enStage.title, en.id + '/' + enStage.id + '.title');
+      assert.notEqual(enStage.title, ruStage.title, en.id + '/' + enStage.id + ': заголовок этапа не переведён');
+      assert.deepEqual(enStage.findings.map(f => f.id), ruStage.findings.map(f => f.id));
+      for (const [j, f] of enStage.findings.entries()) {
+        nonEmptyString(f.t, en.id + '/' + enStage.id + '/' + f.id + '.t');
+        assert.notEqual(f.t, ruStage.findings[j].t, en.id + '/' + enStage.id + '/' + f.id + ': признак не переведён');
+        assert.deepEqual(f.lr, ruStage.findings[j].lr, 'LR не должны дублироваться в data.en.js');
+      }
+    }
+    assert.equal(!!en.score, !!ru.score, en.id + ': наличие шкалы должно совпадать');
+    if (ru.score) {
+      assert.equal(en.score.items.length, ru.score.items.length);
+      assert.equal(en.score.bands.length, ru.score.bands.length);
+      assert.equal(en.score.max, ru.score.max);
+      en.score.items.forEach((it, k) => {
+        nonEmptyString(it.label, en.id + '.score.items[' + k + ']');
+        assert.equal(it.finding, ru.score.items[k].finding);
+        assert.equal(it.points, ru.score.items[k].points);
+      });
+      en.score.bands.forEach((b, k) => {
+        nonEmptyString(b.label, en.id + '.score.bands[' + k + '].label');
+        nonEmptyString(b.note, en.id + '.score.bands[' + k + '].note');
+        assert.equal(b.min, ru.score.bands[k].min);
+        assert.equal(b.max, ru.score.bands[k].max);
+      });
+    }
+  }
+});
+
+test('интерфейс RU/EN: совпадают ключи и подстановки', () => {
+  const ruKeys = Object.keys(UI.ru).sort();
+  const enKeys = Object.keys(UI.en).sort();
+  assert.deepEqual(enKeys, ruKeys, 'наборы ключей интерфейса должны совпадать');
+  for (const key of ruKeys) {
+    nonEmptyString(UI.ru[key], 'ru.' + key);
+    nonEmptyString(UI.en[key], 'en.' + key);
+    const vars = text => (text.match(/\{[a-zA-Z]+\}/g) || []).sort();
+    assert.deepEqual(vars(UI.en[key]), vars(UI.ru[key]), 'подстановки не совпадают в ' + key);
+  }
+});
+
+test('переключение языка меняет тексты и сохраняется', () => {
+  setLanguage('en', true);
+  assert.equal(engine.lang, 'en');
+  assert.equal(t('nav.print'), 'Print');
+  state.diseaseId = 'appendicitis';
+  assert.equal(engine.getDisease().name, 'Acute appendicitis');
+  setLanguage('ru', true);
+  assert.equal(t('nav.print'), 'Печать');
+  assert.equal(engine.getDisease().name, 'Острый аппендицит');
+  assert.equal(ctx.localStorage.getItem('surgdecision.lang'), 'ru');
+});
+
+test('план лечения и степень тяжести заполнены на обоих языках', () => {
+  const patients = [
+    { age: 55, sex: 'm', pregnant: false, penAllergy: false, egfr: 90, anticoag: false, immuno: false },
+    { age: 30, sex: 'f', pregnant: true, penAllergy: true, egfr: 20, anticoag: true, immuno: true }
+  ];
+  for (const lang of ['ru', 'en']) {
+    setLanguage(lang, false);
+    for (const d of DISEASES) {
+      const caseDef = CASES.find(c => c.id === d.id);
+      for (const patient of patients) {
+        state.diseaseId = d.id;
+        state.answers = answersFor(caseDef);
+        state.patient = { ...patient };
+        const ctx = caseContext(d);
+        const sev = d.severity(ctx);
+        assert.ok(['low', 'moderate', 'high'].includes(sev.level), d.id + ': уровень тяжести');
+        nonEmptyString(sev.label, lang + '/' + d.id + ': severity.label');
+        nonEmptyString(sev.note, lang + '/' + d.id + ': severity.note');
+        assert.ok(Array.isArray(sev.drivers));
+        const blocks = d.plan(ctx);
+        assert.ok(Array.isArray(blocks) && blocks.length >= 3, lang + '/' + d.id + ': блоки плана');
+        for (const block of blocks) {
+          nonEmptyString(block.tone, lang + '/' + d.id + ': tone');
+          nonEmptyString(block.title, lang + '/' + d.id + ': plan.title');
+          assert.ok(block.items.length > 0, lang + '/' + d.id + ': пустой блок плана');
+          block.items.forEach((item, k) => nonEmptyString(item, lang + '/' + d.id + ': plan item ' + k));
+        }
+      }
+    }
+  }
+  setLanguage('ru', false);
+});

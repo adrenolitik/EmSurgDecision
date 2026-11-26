@@ -1,0 +1,15 @@
+{
+  "name": "surgdecision",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SurgDecision — bilingual emergency-surgery decision support (static app). Regression tests and CI.",
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs tests/golden.test.mjs",
+    "test:smoke": "node --test tests/smoke.test.mjs",
+    "test:all": "npm test && npm run test:smoke",
+    "golden:update": "node tests/update-golden.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^25.19.0"
+  }
+}

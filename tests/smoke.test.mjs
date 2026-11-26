@@ -1,0 +1,122 @@
+/* Smoke-тест страницы в headless Chrome: приложение открывается, отдаёт
+   10 карточек, считает дифференциал, фиксирует этап и переключает язык. */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer';
+
+const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    const url = decodeURIComponent((req.url || '/').split('?')[0]);
+    const rel = url === '/' ? 'index.html' : url.replace(/^\/+/, '');
+    const file = path.join(ROOT, rel);
+    if (!file.startsWith(ROOT) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(resolve => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+test('smoke: страница рендерится и считает случай без ошибок консоли', async t => {
+  const { server, port } = await startServer();
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
+  });
+  t.after(async () => {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+  });
+
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', err => errors.push('pageerror: ' + err.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+  page.on('requestfailed', req => errors.push('requestfailed: ' + req.url()));
+
+  const base = 'http://127.0.0.1:' + port + '/';
+  const response = await page.goto(base, { waitUntil: 'networkidle0' });
+  assert.equal(response.status(), 200);
+
+  const picker = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    cards: document.querySelectorAll('#disease-grid .dcard').length,
+    firstTitle: document.querySelector('#disease-grid .dcard h3')?.textContent,
+    title: document.title
+  }));
+  assert.equal(picker.cards, 10, 'должно быть 10 карточек состояний');
+  assert.equal(picker.firstTitle, 'Острый аппендицит');
+  assert.match(picker.title, /SurgDecision/);
+
+  await page.click('#disease-grid .dcard');
+  await page.waitForSelector('#case:not([hidden]) #step .options .opt');
+
+  const caseView = await page.evaluate(() => ({
+    bars: document.querySelectorAll('#ddx .bar-row').length,
+    options: document.querySelectorAll('#step .options .opt').length,
+    findings: document.querySelectorAll('#step .findings .frow').length,
+    progress: document.querySelectorAll('#progress-card .stage-line').length,
+    lead: document.querySelector('#ddx .bar-row.lead .bl')?.textContent
+  }));
+  assert.ok(caseView.bars >= 4, 'дифференциал должен показывать варианты');
+  assert.ok(caseView.options >= 1, 'должен быть хотя бы один вариант действия');
+  assert.ok(caseView.findings >= 1, 'должны быть признаки активного этапа');
+  assert.equal(caseView.progress, 4);
+  assert.equal(caseView.lead, 'Острый аппендицит');
+
+  // Отмечаем все признаки активного этапа как «Да» и фиксируем шаг.
+  await page.evaluate(() => {
+    document.querySelectorAll('#step .frow').forEach(row => {
+      const yes = row.querySelector('.seg button[data-v="yes"]');
+      if (yes) yes.click();
+    });
+  });
+  await page.click('#step [data-do="commit"]');
+  await page.waitForSelector('#audit .audit-entry');
+
+  const afterCommit = await page.evaluate(() => ({
+    entries: document.querySelectorAll('#audit .audit-entry').length,
+    done: document.querySelectorAll('#progress-card .stage-line.done').length,
+    leadProb: document.querySelector('#ddx .bar-row.lead .bp')?.textContent
+  }));
+  assert.equal(afterCommit.entries, 1, 'этап должен попасть в журнал');
+  assert.equal(afterCommit.done, 1);
+  assert.match(afterCommit.leadProb, /%$/);
+
+  await page.click('.lang-switch button[data-lang="en"]');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+
+  const english = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
+    card: document.querySelector('#disease-grid .dcard h3')?.textContent,
+    stepTitle: document.querySelector('#step .section-head h2')?.textContent,
+    audit: document.querySelector('#audit .audit-entry .what')?.textContent,
+    stored: localStorage.getItem('surgdecision.lang')
+  }));
+  assert.equal(english.lang, 'en');
+  assert.equal(english.card, 'Acute appendicitis');
+  assert.match(english.stepTitle, /Decision/);
+  assert.match(english.audit, /History and symptoms/);
+  assert.equal(english.stored, 'en');
+
+  assert.deepEqual(errors, [], 'в консоли и сети не должно быть ошибок');
+
+  const json = await page.evaluate(() => {
+    const btn = document.createElement('button');
+    return typeof btn.click === 'function';
+  });
+  assert.equal(json, true);
+});
