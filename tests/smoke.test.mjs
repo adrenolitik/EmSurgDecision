@@ -130,6 +130,51 @@ test('smoke: страница рендерится и считает случа�
   assert.equal(evidence.rowsWithCitation, evidence.findings, 'каждый признак должен иметь ссылку на источник');
   assert.ok(evidence.citations.every(href => /^method\.html#ref-[a-z0-9-]+$/.test(href)));
 
+  // Завершаем случай, чтобы в отчёт попали заключение и план лечения.
+  for (let completed = 1; completed < 4; completed++) {
+    if (await page.$('#step .opt[data-act="final"]')) break;
+    await page.evaluate(() => document.querySelectorAll('#step .frow .seg button[data-v="yes"]').forEach(b => b.click()));
+    await page.click('#step [data-do="commit"]');
+    await page.waitForFunction(n => document.querySelectorAll('#progress-card .stage-line.done').length >= n, {}, completed + 1);
+  }
+  await page.click('#step .opt[data-act="final"]');
+  await page.waitForSelector('#conclusion .concl-name');
+
+  // Печать: подменяем диалог, чтобы проверить сам отчёт и его разметку.
+  await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+  await page.click('#btn-print');
+  const printed = await page.evaluate(() => ({
+    printed: window.__printed === true,
+    printing: document.body.classList.contains('printing'),
+    hasReport: !!document.querySelector('#report .rpt-head'),
+    entries: document.querySelectorAll('#report .rpt-entry').length,
+    auditEntries: document.querySelectorAll('#audit .audit-entry').length,
+    panels: document.querySelectorAll('#report .side, #report .topbar, #report #step, #report button').length,
+    text: document.querySelector('#report')?.innerText || ''
+  }));
+  assert.equal(printed.printed, true, 'кнопка печати должна вызывать window.print');
+  assert.equal(printed.printing, true, 'к отчёту должен применяться печатный режим');
+  assert.equal(printed.hasReport, true, 'отчёт должен быть сформирован');
+  assert.equal(printed.entries, printed.auditEntries, 'журнал решений должен попасть в отчёт');
+  assert.equal(printed.panels, 0, 'в отчёте не должно быть панелей и кнопок интерфейса');
+  for (const section of ['Case report', 'Patient', 'Answers by stage', 'Treatment plan', 'Decision log', 'Disclaimer']) {
+    assert.ok(printed.text.includes(section), 'раздел отчёта: ' + section);
+  }
+
+  // Печатный отчёт должен укладываться в 1–2 страницы A4: высота контента
+  // сравнивается с полосой набора 271 мм (297 − поля 12/14 мм) при 96 dpi.
+  await page.emulateMediaType('print');
+  const printHeight = await page.evaluate(() => {
+    document.body.classList.add('printing');
+    const report = document.querySelector('#report');
+    return report ? report.getBoundingClientRect().height : 0;
+  });
+  await page.emulateMediaType(null);
+  const PAGE_CONTENT_PX = (271 / 25.4) * 96;
+  const pages = Math.ceil(printHeight / PAGE_CONTENT_PX);
+  assert.ok(pages >= 1 && pages <= 2, 'отчёт должен занимать 1–2 страницы A4, получено ' + pages + ' (' + Math.round(printHeight) + ' px)');
+
+  await page.evaluate(() => document.body.classList.remove('printing'));
   await page.goto(base + 'method.html', { waitUntil: 'networkidle0' });
   const methodPage = await page.evaluate(hashes => ({
     biblio: [...document.querySelectorAll('#bibliography > li')].map(li => li.id),

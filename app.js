@@ -628,6 +628,134 @@ function exportCase(d) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/* ---------------- printed case report ---------------- */
+
+/* Отчёт строится из текущего состояния и печатается вместо интерфейса:
+   в PDF попадают только панели отчёта, без боковой колонки и кнопок. */
+function renderReport(d) {
+  const el = $('#report');
+  if (!el) return;
+  const ev = evidenceOf(d);
+  const post = posterior(d);
+  const top = topDiagnoses(d, post, d.differential.length);
+  const lead = top[0];
+  const ctx = caseContext(d);
+  const score = ctx.score;
+  const sev = d.severity(ctx);
+  const patient = state.patient;
+  const yesNo = value => value ? t('audit.yes') : t('audit.no');
+  const generated = new Date().toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', {
+    dateStyle: 'medium', timeStyle: 'short'
+  });
+
+  const patientRows = [
+    [t('patient.age'), patient.age],
+    [t('patient.sex'), patient.sex === 'f' ? t('patient.sexF') : t('patient.sexM')],
+    [t('patient.egfr'), patient.egfr],
+    [t('patient.pregnant'), yesNo(patient.pregnant)],
+    [t('patient.pen'), yesNo(patient.penAllergy)],
+    [t('patient.ac'), yesNo(patient.anticoag)],
+    [t('patient.imm'), yesNo(patient.immuno)]
+  ].map(row => '<tr><th>' + esc(row[0]) + '</th><td>' + esc(row[1]) + '</td></tr>').join('');
+
+  const probabilityRows = top.map(x =>
+    '<tr><td>' + esc(x.label) + '</td><td class="num">' + pct(x.p) + '%</td></tr>'
+  ).join('');
+
+  const scoreHtml = score
+    ? '<section class="rpt-sec"><h2>' + esc(score.name) + ' — ' + score.total + ' / ' + score.max + '</h2>' +
+        '<p class="rpt-line"><b>' + esc(score.band.label) + '.</b> ' + esc(score.band.note) + '</p>' +
+        '<p class="rpt-items">' + score.items.map(it =>
+          '<span' + (it.hit ? ' class="on"' : '') + '>' + (it.hit ? '✓ ' : '· ') + esc(it.label) + ' (' + it.points + ')</span>'
+        ).join('') + '</p></section>'
+    : '';
+
+  const answersHtml =
+    '<section class="rpt-sec"><h2>' + t('report.answersTitle') + '</h2>' +
+      '<table class="rpt-table"><thead><tr><th>' + t('report.findings') + '</th>' +
+        '<th class="w-answer">' + t('report.answer') + '</th></tr></thead>' +
+      d.stages.map(st =>
+        '<tbody><tr class="rpt-stage"><th colspan="2">' + esc(st.title) + '</th></tr>' +
+        st.findings.map(f => {
+          const v = state.answers[f.id] || 'unknown';
+          const label = v === 'yes' ? t('audit.yes') : v === 'no' ? t('audit.no') : t('audit.unknown');
+          return '<tr class="' + v + '"><td>' + esc(f.t) + '</td><td>' + esc(label) + '</td></tr>';
+        }).join('') + '</tbody>'
+      ).join('') +
+    '</table></section>';
+
+  const planHtml = state.finalized
+    ? '<section class="rpt-sec"><h2>' + t('plan.title') + ' — ' + esc(sev.label) + '</h2>' +
+        d.plan(ctx).map(b =>
+          '<div class="rpt-plan"><h3>' + esc(b.title) + '</h3><ul>' +
+            b.items.map(item => '<li>' + esc(item) + '</li>').join('') +
+          '</ul></div>'
+        ).join('') +
+      '</section>'
+    : '<p class="rpt-line">' + t('report.noPlan') + '</p>';
+
+  const entries = localizedAudit(d);
+  const auditHtml = entries.length
+    ? '<section class="rpt-sec"><h2>' + t('audit.title') + '</h2>' + entries.map((a, i) =>
+        '<div class="rpt-entry">' +
+          '<div class="rpt-entry-head"><span class="n">' + (i + 1) + '</span><b>' + esc(a.executed) + '</b>' +
+            '<span class="num">' + pct(a.options[0].p) + '%</span></div>' +
+          '<div class="rpt-line"><i>' + t('report.probability') + ':</i> ' +
+            a.options.map(o => esc(o.label) + ' — ' + pct(o.p) + '%').join('; ') + '</div>' +
+          (a.findings.length
+            ? '<div class="rpt-line"><i>' + t('report.findings') + ':</i> ' + a.findings.map(f =>
+                esc(f.label) + ' — ' + (f.v === 'yes' ? t('audit.yes') : f.v === 'no' ? t('audit.no') : t('audit.unknown'))
+              ).join('; ') + '</div>'
+            : '') +
+          '<div class="rpt-line"><i>' + t('audit.posterior') + ':</i> ' +
+            a.posterior.map(x => esc(x.label) + ' — ' + pct(x.p) + '%').join('; ') + '</div>' +
+          (a.score
+            ? '<div class="rpt-line"><i>' + t('audit.score') + ':</i> ' + esc(a.score.name) + ' ' +
+                a.score.total + ' / ' + a.score.max + ' — ' + esc(a.score.band) + '</div>'
+            : '') +
+        '</div>'
+      ).join('') + '</section>'
+    : '';
+
+  el.innerHTML =
+    '<header class="rpt-head">' +
+      '<div><span class="rpt-brand">SurgDecision</span>' +
+        '<span class="rpt-sub">' + t('report.title') + '</span></div>' +
+      '<div class="rpt-meta">' + t('report.generated') + ': ' + esc(generated) +
+        '<br>v' + esc(APP_VERSION) + '</div>' +
+    '</header>' +
+    '<h1 class="rpt-case">' + esc(d.name) +
+      ' <span class="rpt-icd">' + t('icd.prefix') + ' ' + esc(d.icd) + '</span></h1>' +
+    '<div class="rpt-summary">' +
+      '<p><i>' + t('report.leading') + ':</i> <b>' + esc(lead.label) + '</b> — ' + pct(lead.p) + '% · ' +
+        esc(sev.label) + '</p>' +
+      '<p class="rpt-review">' + t('report.reviewed') + ': ' + esc(formatReviewDate(ev.reviewed)) +
+        ' · ' + t('evidence.count', { n: moduleSources(d).length }) + '</p>' +
+    '</div>' +
+    '<div class="rpt-cols">' +
+      '<section class="rpt-sec"><h2>' + t('patient.title') + '</h2>' +
+        '<table class="rpt-table rpt-kv">' + patientRows + '</table></section>' +
+      '<section class="rpt-sec"><h2>' + t('ddx.title') + '</h2>' +
+        '<table class="rpt-table"><tbody>' + probabilityRows + '</tbody></table></section>' +
+    '</div>' +
+    scoreHtml + answersHtml + planHtml + auditHtml +
+    '<p class="rpt-disclaimer"><b>' + t('report.disclaimerTitle') + '</b> ' + t('report.disclaimer') + '</p>';
+}
+
+function printCase() {
+  const d = getDisease();
+  if (!d) { window.print(); return; }
+  renderReport(d);
+  document.body.classList.add('printing');
+  const cleanup = () => {
+    document.body.classList.remove('printing');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 5000);
+}
+
 /* ---------------- wiring ---------------- */
 
 function renderAll() {
@@ -656,10 +784,7 @@ $('#btn-reset').addEventListener('click', () => {
   if (state.diseaseId) openDisease(state.diseaseId);
 });
 
-$('#btn-print').addEventListener('click', () => {
-  document.querySelectorAll('details').forEach(d => { d.open = true; });
-  window.print();
-});
+$('#btn-print').addEventListener('click', printCase);
 
 document.querySelectorAll('.lang-switch button').forEach(b => {
   b.addEventListener('click', () => setLanguage(b.dataset.lang, true));

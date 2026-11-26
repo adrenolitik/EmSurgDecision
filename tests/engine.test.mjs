@@ -4,7 +4,7 @@ import { createEngine, readFile } from './harness.mjs';
 import { CASES, answersFor } from './cases.mjs';
 
 const { engine, ctx } = createEngine();
-const { DISEASES, DISEASES_EN, UI, state, t, setLanguage, posterior, currentScore, caseContext } = engine;
+const { DISEASES, DISEASES_EN, UI, state, t, setLanguage, posterior, currentScore, caseContext, actionSet, commitStage } = engine;
 
 const close = (a, b, eps = 1e-12) => Math.abs(a - b) <= eps;
 const nonEmptyString = (value, where) => {
@@ -308,5 +308,47 @@ test('план лечения и степень тяжести заполнен�
       }
     }
   }
+  setLanguage('ru', false);
+});
+
+test('печатный отчёт: пациент, ответы, вероятности, шкала, план, журнал и дисклеймер', () => {
+  const caseDef = CASES.find(c => c.id === 'appendicitis');
+  engine.openDisease(caseDef.id);
+  state.patient = { ...caseDef.patient };
+  const d = engine.getDisease();
+  const answers = answersFor(caseDef);
+  for (const st of d.stages) {
+    for (const f of st.findings) if (answers[f.id]) state.answers[f.id] = answers[f.id];
+    state.activeStage = st.id;
+    commitStage(d, actionSet(d, posterior(d)));
+  }
+  assert.equal(state.finalized, true);
+  engine.renderReport(d);
+  const html = ctx.document.querySelector('#report').innerHTML;
+
+  assert.match(html, /Отчёт о случае/);
+  assert.ok(html.includes(d.name), 'название модуля');
+  assert.ok(html.includes(d.icd), 'код МКБ-10');
+  assert.ok(html.includes('24') && html.includes('Мужской'), 'пациент: возраст и пол');
+  assert.ok(html.includes('Alvarado') && html.includes('10 / 10'), 'шкала и сумма баллов');
+  assert.ok(html.includes(t('plan.title')), 'план лечения');
+  assert.ok(html.includes(t('report.answersTitle')), 'раздел ответов');
+  assert.ok(html.includes(t('audit.title')), 'журнал решений');
+  assert.ok(html.includes(t('report.disclaimerTitle')), 'дисклеймер');
+  for (const st of d.stages) assert.ok(html.includes(st.title), 'этап в отчёте: ' + st.title);
+  for (const x of d.differential) assert.ok(html.includes(x.label), 'вариант дифференциала: ' + x.label);
+  for (const block of d.plan(engine.caseContext(d))) assert.ok(html.includes(block.title), 'блок плана: ' + block.title);
+  const entries = (html.match(/class="rpt-entry"/g) || []).length;
+  assert.equal(entries, state.audit.length, 'в отчёте столько же решений, сколько в журнале');
+  assert.ok(!/<button/i.test(html), 'в отчёте не должно быть кнопок');
+  assert.ok(!/class="side"|class="topbar"|id="step"/.test(html), 'в отчёт не должны попадать панели интерфейса');
+
+  setLanguage('en', false);
+  engine.renderReport(engine.getDisease());
+  const enHtml = ctx.document.querySelector('#report').innerHTML;
+  assert.match(enHtml, /Case report/);
+  assert.match(enHtml, /Answers by stage/);
+  assert.match(enHtml, /Disclaimer/);
+  assert.ok(!enHtml.includes('Отчёт о случае'), 'отчёт переводится вместе с интерфейсом');
   setLanguage('ru', false);
 });

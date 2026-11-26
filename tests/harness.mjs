@@ -79,7 +79,8 @@ globalThis.__engine = {
   get lang() { return LANG; },
   setLanguage, t, onLanguageChange, detectLanguage, state,
   posterior, entropy, currentScore, topDiagnoses, actionSet, availableStages,
-  localizedAudit, openDisease, commitStage, finalize, caseContext, getDisease
+  localizedAudit, openDisease, commitStage, finalize, caseContext, getDisease,
+  renderReport, printCase
 };`;
 
   for (const file of ['sources.js', 'data.js', 'data.en.js', 'i18n.js', 'app.js']) {
