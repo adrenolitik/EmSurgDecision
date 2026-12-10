@@ -102,28 +102,45 @@ const TACS_CLASSES = [
   }
 ];
 
+/* Основания называют только то, что есть в ответах этапов. */
 const TACS_REASONS = {
   ru: {
     instability: 'Гемодинамическая нестабильность',
-    shock: 'Септический шок',
-    peritonitis: 'Разлитой перитонит',
-    sepsis: 'Сепсис или органная дисфункция',
-    strangulation: 'Странгуляция с ишемией кишки',
+    shock: 'Шок или гипотензия',
+    peritonitis: 'Перитонеальные симптомы',
+    lactate: 'Повышенный лактат (> 2 ммоль/л)',
+    organ: 'Органная дисфункция',
+    ctSevere: 'КТ: отёк, некроз или жидкость',
+    ct: 'КТ: перивезикальное воспаление, абсцесс или перфорация',
+    mass: 'Пальпируемый желчный пузырь или симптом Кера',
+    skin: 'Гиперемия или истончение кожи над выпячиванием',
+    delayed: 'Длительность симптомов > 24 ч',
+    closedLoop: 'КТ: закрытая петля или неконтрастирующаяся стенка',
+    incarceration: 'Ущемлённое грыжевое выпячивание',
+    ischaemia: 'Ишемия кишки',
     perforation: 'Перфорация полого органа',
     obstruction: 'Кишечная непроходимость',
-    abscess: 'Абсцесс или инфицированный некроз',
+    abscess: 'Абсцесс или флегмона',
     notListed: 'Состояние не входит в список 51 заболевания new TACS: класс присвоен по критериям классификации.',
     noSurgery: 'Хирургическая тактика по текущим данным не показана: new TACS не применяется.'
   },
   en: {
     instability: 'Haemodynamic instability',
-    shock: 'Septic shock',
-    peritonitis: 'Generalized peritonitis',
-    sepsis: 'Sepsis or organ dysfunction',
-    strangulation: 'Strangulation with bowel ischaemia',
+    shock: 'Shock or hypotension',
+    peritonitis: 'Peritoneal signs',
+    lactate: 'Raised lactate (> 2 mmol/L)',
+    organ: 'Organ dysfunction',
+    ctSevere: 'CT: oedema, necrosis or fluid',
+    ct: 'CT: perivesical inflammation, abscess or perforation',
+    mass: 'Palpable gallbladder or Kehr sign',
+    skin: 'Erythema or thinned skin over the hernia',
+    delayed: 'Symptoms for more than 24 hours',
+    closedLoop: 'CT: closed loop or non-enhancing wall',
+    incarceration: 'Incarcerated hernia on examination',
+    ischaemia: 'Bowel ischaemia',
     perforation: 'Hollow viscus perforation',
     obstruction: 'Bowel obstruction',
-    abscess: 'Abscess or infected necrosis',
+    abscess: 'Abscess or phlegmon',
     notListed: 'The condition is not in the 51-item new TACS list: the class follows the criteria of the classification.',
     noSurgery: 'There is no surgical indication on the current data: new TACS does not apply.'
   }
@@ -135,35 +152,44 @@ const tacsYes = (s, id) => s.ans[id] === 'yes';
 const TACS_RULES = {
   appendicitis(s) {
     const complicated = tacsYes(s, 'diffuse') || tacsYes(s, 'abscess') || tacsYes(s, 'freeair');
-    if (complicated && (tacsYes(s, 'lact') || tacsYes(s, 'diffuse'))) {
-      return { id: 'orange', reasons: ['shock', 'peritonitis'] };
-    }
-    if (complicated) return { id: 'yellow', reasons: ['peritonitis'] };
-    return { id: 'green', reasons: [] };
+    if (!complicated) return { id: 'green', reasons: [] };
+    const reasons = [
+      ...(tacsYes(s, 'diffuse') ? ['peritonitis'] : []),
+      ...(tacsYes(s, 'abscess') ? ['abscess'] : []),
+      ...(tacsYes(s, 'freeair') ? ['perforation'] : []),
+      ...(tacsYes(s, 'lact') ? ['lactate'] : [])
+    ];
+    return { id: tacsYes(s, 'lact') || tacsYes(s, 'diffuse') ? 'orange' : 'yellow', reasons };
   },
   cholecystitis(s) {
-    const complicated = tacsYes(s, 'ct') || tacsYes(s, 'mass');
-    if (complicated) return { id: 'yellow', reasons: ['sepsis', 'abscess'] };
+    const reasons = [
+      ...(tacsYes(s, 'ct') ? ['ct'] : []),
+      ...(tacsYes(s, 'mass') ? ['mass'] : [])
+    ];
+    if (reasons.length) return { id: 'yellow', reasons };
     return { id: 'blue', reasons: [] };
   },
   pancreatitis(s) {
     if (tacsYes(s, 'organ') && tacsYes(s, 'ct')) {
-      return { id: 'yellow', reasons: ['sepsis', 'abscess'] };
+      return { id: 'yellow', reasons: ['organ', 'ctSevere'] };
     }
     return { id: null, reasons: ['noSurgery'] };
   },
   diverticulitis(s) {
     if (tacsYes(s, 'diffuse') && tacsYes(s, 'lact')) {
-      return { id: 'orange', reasons: ['shock', 'peritonitis'] };
+      return { id: 'orange', reasons: ['peritonitis', 'lactate'] };
     }
     if (tacsYes(s, 'diffuse')) return { id: 'yellow', reasons: ['peritonitis'] };
     if (tacsYes(s, 'abscess')) return { id: 'blue', reasons: ['abscess'] };
     return { id: null, reasons: ['noSurgery'] };
   },
   hernia(s) {
-    if (tacsYes(s, 'perit') || tacsYes(s, 'skin') || tacsYes(s, 'lact')) {
-      return { id: 'orange', reasons: ['strangulation'] };
-    }
+    const reasons = [
+      ...(tacsYes(s, 'perit') ? ['peritonitis'] : []),
+      ...(tacsYes(s, 'skin') ? ['skin'] : []),
+      ...(tacsYes(s, 'lact') ? ['lactate'] : [])
+    ];
+    if (reasons.length) return { id: 'orange', reasons };
     if (tacsYes(s, 'obst') || tacsYes(s, 'obstexam')) {
       return { id: 'yellow', reasons: ['obstruction'] };
     }
@@ -171,9 +197,12 @@ const TACS_RULES = {
   },
   perforation(s) {
     if (tacsYes(s, 'shock')) return { id: 'orange', reasons: ['shock', 'perforation'] };
-    if (tacsYes(s, 'rigid') || tacsYes(s, 'lact') || tacsYes(s, 'late')) {
-      return { id: 'yellow', reasons: ['perforation', 'sepsis'] };
-    }
+    const reasons = [
+      ...(tacsYes(s, 'rigid') ? ['peritonitis'] : []),
+      ...(tacsYes(s, 'lact') ? ['lactate'] : []),
+      ...(tacsYes(s, 'late') ? ['delayed'] : [])
+    ];
+    if (reasons.length) return { id: 'yellow', reasons: ['perforation', ...reasons] };
     return { id: null, reasons: ['notListed'] };
   },
   bleeding(s) {
@@ -181,20 +210,27 @@ const TACS_RULES = {
     return { id: null, reasons: ['notListed'] };
   },
   ischemia() {
-    return { id: 'orange', reasons: ['strangulation'] };
+    return { id: 'orange', reasons: ['ischaemia'] };
   },
   obstruction(s) {
-    if (tacsYes(s, 'perit') || tacsYes(s, 'closedloop') || tacsYes(s, 'lact') ||
-        tacsYes(s, 'ischemia') || tacsYes(s, 'herniaex') || tacsYes(s, 'shock')) {
-      return { id: 'orange', reasons: ['strangulation'] };
-    }
+    const reasons = [
+      ...(tacsYes(s, 'perit') ? ['peritonitis'] : []),
+      ...(tacsYes(s, 'closedloop') ? ['closedLoop'] : []),
+      ...(tacsYes(s, 'herniaex') ? ['incarceration'] : []),
+      ...(tacsYes(s, 'ischemia') ? ['ischaemia'] : []),
+      ...(tacsYes(s, 'lact') ? ['lactate'] : []),
+      ...(tacsYes(s, 'shock') ? ['shock'] : [])
+    ];
+    if (reasons.length) return { id: 'orange', reasons };
     return { id: null, reasons: ['notListed'] };
   },
   trauma(s) {
     if (tacsYes(s, 'shock')) return { id: 'red', reasons: ['instability'] };
-    if (tacsYes(s, 'perit') || tacsYes(s, 'freeair')) {
-      return { id: 'orange', reasons: ['perforation'] };
-    }
+    const reasons = [
+      ...(tacsYes(s, 'perit') ? ['peritonitis'] : []),
+      ...(tacsYes(s, 'freeair') ? ['perforation'] : [])
+    ];
+    if (reasons.length) return { id: 'orange', reasons };
     return { id: null, reasons: ['notListed'] };
   }
 };

@@ -388,7 +388,13 @@ test('приоритет new TACS: шесть классов, причины и 
 
   assert.equal(classOf('ischemia', {}), 'orange', 'мезентериальная ишемия — оранжевый класс');
   assert.equal(classOf('appendicitis', {}), 'green', 'неосложнённый аппендицит — зелёный класс');
-  assert.equal(classOf('appendicitis', { diffuse: 'yes', lact: 'yes' }), 'orange', 'осложнённый аппендицит с перитонитом и шоком');
+  assert.deepEqual([...assess('appendicitis', { diffuse: 'yes' }).reasons], ['peritonitis'],
+    'разлитой перитонит без лактата не даёт основания «шок»');
+  assert.deepEqual([...assess('appendicitis', { diffuse: 'yes', lact: 'yes' }).reasons], ['peritonitis', 'lactate'],
+    'лактат даёт основание «повышенный лактат», а не «септический шок»');
+  assert.deepEqual([...assess('appendicitis', { abscess: 'yes' }).reasons], ['abscess'], 'абсцесс — своё основание');
+  assert.deepEqual([...assess('appendicitis', { freeair: 'yes' }).reasons], ['perforation'], 'свободный газ — перфорация');
+  assert.equal(classOf('appendicitis', { diffuse: 'yes', lact: 'yes' }), 'orange', 'осложнённый аппендицит с перитонитом и лактатом');
   assert.equal(classOf('appendicitis', { abscess: 'yes' }), 'yellow', 'осложнённый аппендицит без шока');
   assert.equal(classOf('trauma', { shock: 'yes' }), 'red', 'нестабильная травма — красный класс');
   assert.equal(classOf('trauma', { perit: 'yes' }), 'orange', 'травма с перитонитом — оранжевый класс');
@@ -403,5 +409,18 @@ test('приоритет new TACS: шесть классов, причины и 
     assert.ok(a, caseDef.id + ': нет оценки приоритета');
     if (!a.cls) assert.ok(a.reasons.length > 0, caseDef.id + ': вне классификации нужна причина');
     for (const r of a.reasons) nonEmptyString(tacsReason(r, 'ru'), caseDef.id + ': причина ' + r);
+    const answers = answersFor(caseDef);
+    if (a.reasons.includes('shock')) assert.equal(answers.shock, 'yes', caseDef.id + ': основание «шок» без ответа о шоке');
+    if (a.reasons.includes('lactate')) assert.equal(answers.lact, 'yes', caseDef.id + ': основание «лактат» без ответа о лактате');
+  }
+
+  // Все основания, которые может выдать любое правило, должны иметь перевод.
+  const allYes = { ans: new Proxy({}, { get: () => 'yes' }) };
+  for (const d of DISEASES) {
+    for (const r of tacsFor(d, allYes).reasons) {
+      nonEmptyString(tacsReason(r, 'ru'), d.id + ': перевод основания ' + r + ' (ru)');
+      nonEmptyString(tacsReason(r, 'en'), d.id + ': перевод основания ' + r + ' (en)');
+      assert.notEqual(tacsReason(r, 'en'), tacsReason(r, 'ru'), d.id + ': основание ' + r + ' не переведено');
+    }
   }
 });
