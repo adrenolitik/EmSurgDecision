@@ -233,11 +233,15 @@ test('доказательная база: дата пересмотра, ист
     assert.deepEqual([...ev.triage], ['tacs-2023'], d.id + ': класс приоритета должен ссылаться на new TACS');
     nonEmptyString(ev.caveat, d.id + ': ограничение модуля');
 
+    const moduleIds = [...engine.sourceIdsFor(ev)];
+    assert.equal(moduleIds[moduleIds.length - 1], 'tacs-2023', d.id + ': new TACS должен быть последним источником модуля');
+
     const en = DISEASES_EN[i];
     assert.equal(en.evidence.reviewed, ev.reviewed, d.id + ': дата пересмотра RU/EN');
     assert.deepEqual([...en.evidence.findings], [...ev.findings], d.id + ': источники признаков RU/EN');
     assert.deepEqual([...en.evidence.score], [...ev.score], d.id + ': источники шкалы RU/EN');
     assert.deepEqual([...en.evidence.plan], [...ev.plan], d.id + ': источники плана RU/EN');
+    assert.deepEqual([...engine.sourceIdsFor(en.evidence)], moduleIds, d.id + ': источники модуля RU/EN');
     assert.notEqual(en.evidence.caveat, ev.caveat, d.id + ': ограничение модуля не переведено');
     nonEmptyString(en.evidence.caveat, d.id + ': ограничение модуля EN');
   }

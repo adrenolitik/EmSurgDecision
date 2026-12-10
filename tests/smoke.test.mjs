@@ -189,6 +189,14 @@ test('smoke: страница рендерится и считает случа�
   assert.ok(pages >= 1 && pages <= 2, 'отчёт должен занимать 1–2 страницы A4, получено ' + pages + ' (' + Math.round(printHeight) + ' px)');
 
   await page.evaluate(() => document.body.classList.remove('printing'));
+
+  // Номера источников в карточке доказательной базы должны совпадать с таблицей модулей.
+  const cardSources = await page.evaluate(() => [...document.querySelectorAll('#evidence .src-list li')].map(li => ({
+    id: (li.querySelector('a').getAttribute('href') || '').replace('method.html#ref-', ''),
+    n: li.querySelector('.n').textContent
+  })));
+  assert.ok(cardSources.some(s => s.id === 'tacs-2023'), 'в карточке должен быть источник new TACS');
+
   await page.goto(base + 'method.html', { waitUntil: 'networkidle0' });
   const methodPage = await page.evaluate(hashes => ({
     biblio: [...document.querySelectorAll('#bibliography > li')].map(li => li.id),
@@ -200,6 +208,8 @@ test('smoke: страница рендерится и считает случа�
       .every(a => !!document.getElementById(a.getAttribute('href').slice(1))),
     citationTargetsResolve: hashes.every(href => !!document.getElementById(href.split('#')[1])),
     externalLinks: [...document.querySelectorAll('#bibliography .src-link')].every(a => a.href.startsWith('https://')),
+    moduleSources: [...document.querySelectorAll('#modules tr[data-module="appendicitis"] .module-src .ref')]
+      .map(a => ({ id: a.getAttribute('href').replace('#ref-', ''), n: a.textContent })),
     title: document.querySelector('.method-intro h2')?.textContent
   }), evidence.citations);
 
@@ -212,6 +222,7 @@ test('smoke: страница рендерится и считает случа�
   assert.equal(methodPage.allRefsResolve, true, 'ссылки модулей должны вести к записям библиографии');
   assert.equal(methodPage.citationTargetsResolve, true, 'ссылки из модулей должны существовать на странице методики');
   assert.equal(methodPage.externalLinks, true, 'внешние ссылки должны быть https');
+  assert.deepEqual(methodPage.moduleSources, cardSources, 'номера источников модуля должны совпадать с карточкой');
   assert.match(methodPage.title, /Methodology/);
 
   await page.click('.lang-switch button[data-lang="ru"]');

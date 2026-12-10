@@ -74,7 +74,7 @@ export function createEngine() {
 
   const shim = `
 globalThis.__engine = {
-  DISEASES, DISEASES_EN, UI, SOURCES, SOURCE_BY_ID, APP_VERSION,
+  DISEASES, DISEASES_EN, UI, SOURCES, SOURCE_BY_ID, APP_VERSION, sourceIdsFor,
   TACS_CLASSES, tacsFor, tacsReason,
   get LANG() { return LANG; },
   get lang() { return LANG; },

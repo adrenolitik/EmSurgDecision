@@ -22,8 +22,7 @@ function reviewDate(d) {
 }
 
 function moduleSourceIds(d) {
-  const ev = d.evidence || {};
-  return [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || [])])];
+  return sourceIdsFor(d.evidence);
 }
 
 function renderStamp() {

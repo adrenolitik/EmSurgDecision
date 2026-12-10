@@ -198,5 +198,13 @@ const SOURCES = [
 
 const SOURCE_BY_ID = new Map(SOURCES.map(s => [s.id, s]));
 
+/* Источники модуля в порядке нумерации ссылок: признаки → шкала → план → приоритет.
+   Карточка доказательной базы и таблица модулей строят номера из этого списка. */
+function sourceIdsFor(evidence) {
+  const ev = evidence || {};
+  return [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || []), ...(ev.triage || [])])]
+    .filter(id => SOURCE_BY_ID.has(id));
+}
+
 /* Версия содержимого приложения: повышается вместе с датой пересмотра. */
 const APP_VERSION = '2.0.0';

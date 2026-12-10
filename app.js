@@ -37,11 +37,8 @@ function evidenceOf(d) {
   return d.evidence || { reviewed: null, findings: [], score: [], plan: [], caveat: '' };
 }
 
-/* Источники модуля в порядке нумерации ссылок: признаки → шкала → план → приоритет. */
 function moduleSources(d) {
-  const ev = evidenceOf(d);
-  const ids = [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || []), ...(ev.triage || [])])];
-  return ids.map(id => SOURCE_BY_ID.get(id)).filter(Boolean);
+  return sourceIdsFor(evidenceOf(d)).map(id => SOURCE_BY_ID.get(id));
 }
 
 function sourceNumbers(d) {
