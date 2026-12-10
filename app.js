@@ -459,6 +459,11 @@ function triageInfo(assessment) {
   return { cls, label: text('label') || t('triage.none'), time: text('time'), scenario: text('scenario') };
 }
 
+/* Основания класса в виде готовых строк для карточки и отчёта. */
+const triageReasonList = assessment =>
+  (assessment.reasons.length ? assessment.reasons : ['primary'])
+    .map(id => id === 'primary' ? t('triage.primary') : tacsReason(id, LANG));
+
 function renderTriage(d) {
   const el = $('#triage');
   const assessment = state.finalized ? tacsFor(d, caseContext(d)) : null;
@@ -471,8 +476,7 @@ function renderTriage(d) {
       '<span class="tacs-time">' + esc(info.time) + '</span>'
     : '<span class="tacs-badge none">' + esc(info.label) + '</span>';
 
-  const reasons = (assessment.reasons.length ? assessment.reasons : ['primary'])
-    .map(id => '<li>' + esc(id === 'primary' ? t('triage.primary') : tacsReason(id, LANG)) + '</li>').join('');
+  const reasons = triageReasonList(assessment).map(text => '<li>' + esc(text) + '</li>').join('');
 
   const rows = TACS_CLASSES.map(c =>
     '<tr' + (cls && c.id === cls.id ? ' class="on"' : '') + '>' +
@@ -708,6 +712,7 @@ function renderReport(d) {
   const sev = d.severity(ctx);
   const triage = state.finalized ? tacsFor(d, ctx) : null;
   const triageView = triage ? triageInfo(triage) : null;
+  const triageReasons = triage ? triageReasonList(triage) : [];
   const patient = state.patient;
   const yesNo = value => value ? t('audit.yes') : t('audit.no');
   const generated = new Date().toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', {
@@ -797,7 +802,8 @@ function renderReport(d) {
         esc(sev.label) + '</p>' +
       (triageView
         ? '<p><i>' + t('triage.report') + ':</i> <b>' + esc(triageView.label) + '</b>' +
-            (triageView.time ? ' — ' + esc(triageView.time) : '') + '</p>'
+            (triageView.time ? ' — ' + esc(triageView.time) : '') +
+            (triageReasons.length ? ' · ' + t('triage.reasons') + ': ' + esc(triageReasons.join('; ')) : '') + '</p>'
         : '') +
       '<p class="rpt-review">' + t('report.reviewed') + ': ' + esc(formatReviewDate(ev.reviewed)) +
         ' · ' + t('evidence.count', { n: moduleSources(d).length }) + '</p>' +

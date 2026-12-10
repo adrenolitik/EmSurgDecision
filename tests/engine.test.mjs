@@ -333,6 +333,8 @@ test('печатный отчёт: пациент, ответы, вероятн�
 
   assert.match(html, /Отчёт о случае/);
   assert.ok(html.includes(t('triage.report')), 'приоритет new TACS');
+  assert.ok(html.includes(t('triage.reasons')), 'основания класса в отчёте');
+  assert.ok(html.includes(t('triage.primary')), 'основание класса берётся из карточки');
   assert.ok(html.includes(d.name), 'название модуля');
   assert.ok(html.includes(d.icd), 'код МКБ-10');
   assert.ok(html.includes('24') && html.includes('Мужской'), 'пациент: возраст и пол');
