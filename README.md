@@ -4,7 +4,7 @@
 
 Демонстрационная система поддержки врачебных решений в экстренной хирургии: десять неотложных состояний, типизированный путь обследования, байесовский дифференциальный диагноз, профильные шкалы тяжести, план лечения и приоритет операции по классификации new TACS.
 
-**Открыть приложение:** https://adrenolitik.github.io/SurgDecision/
+**Открыть приложение:** https://emsurgdecision-94zvj0.freebuff.site
 
 > Учебно-демонстрационный инструмент. Не является медицинским изделием, не заменяет осмотр хирурга и локальные протоколы. Дозы приведены для взрослых с нормальной функцией почек.
 
@@ -73,7 +73,7 @@ python -m http.server 5173 --bind 127.0.0.1
 
 Version 2.0. A demonstration clinical decision-support tool for emergency surgery: ten acute conditions, a typed work-up path, Bayesian differential diagnosis, condition-specific severity scores, a treatment plan and operative priority by the new TACS classification.
 
-**Live app:** https://adrenolitik.github.io/SurgDecision/
+**Live app:** https://emsurgdecision-94zvj0.freebuff.site
 
 > An educational demonstration tool. It is not a medical device and does not replace surgical assessment or local protocols. Doses are for adults with normal renal function.
 
