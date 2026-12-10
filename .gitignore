@@ -1,6 +1,7 @@
 .freebuff/
 .shots/
 node_modules/
+EmSurgDecision/
 server.log
 *.log
 .DS_Store
