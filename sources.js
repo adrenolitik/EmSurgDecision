@@ -5,6 +5,16 @@
 
 const SOURCES = [
   {
+    id: 'wses-appendicitis-2025',
+    kind: 'guideline',
+    year: 2026,
+    authors: 'Podda M, Ceresoli M, De Simone B, et al.',
+    title: 'Diagnosis and treatment of acute appendicitis: 2025 edition of the World Society of Emergency Surgery Jerusalem guidelines',
+    journal: 'JAMA Surgery',
+    ref: '161(3):283–295',
+    url: 'https://doi.org/10.1001/jamasurg.2025.6218'
+  },
+  {
     id: 'wses-appendicitis-2020',
     kind: 'guideline',
     year: 2020,
@@ -42,7 +52,17 @@ const SOURCES = [
     title: '2020 World Society of Emergency Surgery updated guidelines for the diagnosis and treatment of acute calculus cholecystitis',
     journal: 'World Journal of Emergency Surgery',
     ref: '15:61',
-    url: 'https://pubmed.ncbi.nlm.nih.gov/?term=2020+World+Society+of+Emergency+Surgery+updated+guidelines+acute+calculus+cholecystitis'
+    url: 'https://doi.org/10.1186/s13017-020-00336-x'
+  },
+  {
+    id: 'wses-cholecystitis-elderly-2019',
+    kind: 'guideline',
+    year: 2019,
+    authors: 'Pisano M, Ceresoli M, Cimbanassi S, et al.',
+    title: '2017 WSES and SICG guidelines on acute calcolous cholecystitis in elderly population',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '14:10',
+    url: 'https://doi.org/10.1186/s13017-019-0224-7'
   },
   {
     id: 'iap-apa-2013',
@@ -75,14 +95,34 @@ const SOURCES = [
     url: 'https://doi.org/10.1136/gut.2008.152702'
   },
   {
+    id: 'wses-pancreatitis-2019',
+    kind: 'guideline',
+    year: 2019,
+    authors: 'Leppäniemi A, Tolonen M, Tarasconi A, et al.',
+    title: '2019 WSES guidelines for the management of severe acute pancreatitis',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '14:27',
+    url: 'https://doi.org/10.1186/s13017-019-0247-0'
+  },
+  {
     id: 'wses-diverticulitis-2020',
     kind: 'guideline',
     year: 2020,
     authors: 'Sartelli M, Weber DG, Kluger Y, et al.',
     title: '2020 update of the WSES guidelines for the management of acute colonic diverticulitis in the emergency setting',
     journal: 'World Journal of Emergency Surgery',
-    ref: '15',
+    ref: '15:32',
     url: 'https://doi.org/10.1186/s13017-020-00313-4'
+  },
+  {
+    id: 'wses-diverticulitis-elderly-2022',
+    kind: 'guideline',
+    year: 2022,
+    authors: 'Fugazzola P, Ceresoli M, Coccolini F, et al.',
+    title: 'The WSES/SICG/ACOI/SICUT/AcEMC/SIFIPAC guidelines for diagnosis and treatment of acute left colonic diverticulitis in the elderly',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '17:5',
+    url: 'https://doi.org/10.1186/s13017-022-00408-0'
   },
   {
     id: 'ascrs-2020',
@@ -155,6 +195,16 @@ const SOURCES = [
     url: 'https://doi.org/10.1186/s13017-017-0150-5'
   },
   {
+    id: 'wses-ami-2022',
+    kind: 'guideline',
+    year: 2022,
+    authors: 'Bala M, Catena F, Kashuk J, et al.',
+    title: 'Acute mesenteric ischemia: updated guidelines of the World Society of Emergency Surgery',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '17:54',
+    url: 'https://doi.org/10.1186/s13017-022-00443-x'
+  },
+  {
     id: 'bologna-2018',
     kind: 'guideline',
     year: 2018,
@@ -183,6 +233,56 @@ const SOURCES = [
     journal: 'World Journal of Emergency Surgery',
     ref: '15:24',
     url: 'https://doi.org/10.1186/s13017-020-00302-7'
+  },
+  {
+    id: 'wses-dpt-trauma-2019',
+    kind: 'guideline',
+    year: 2019,
+    authors: 'Coccolini F, Kobayashi L, Kluger Y, et al.',
+    title: 'Duodeno-pancreatic and extrahepatic biliary tree trauma: WSES-AAST guidelines',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '14:56',
+    url: 'https://doi.org/10.1186/s13017-019-0278-6'
+  },
+  {
+    id: 'wses-uro-trauma-2019',
+    kind: 'guideline',
+    year: 2019,
+    authors: 'Coccolini F, Moore EE, Kluger Y, et al.',
+    title: 'Kidney and uro-trauma: WSES-AAST guidelines',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '14:54',
+    url: 'https://doi.org/10.1186/s13017-019-0274-x'
+  },
+  {
+    id: 'wses-bowel-injury-2022',
+    kind: 'guideline',
+    year: 2022,
+    authors: 'Smyth L, Bendinelli C, Lee N, et al.',
+    title: 'WSES guidelines on blunt and penetrating bowel injury: diagnosis, investigations, and treatment',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '17:13',
+    url: 'https://doi.org/10.1186/s13017-022-00418-y'
+  },
+  {
+    id: 'wses-spleen-followup-2022',
+    kind: 'guideline',
+    year: 2022,
+    authors: 'Podda M, De Simone B, Ceresoli M, et al.',
+    title: 'Follow-up strategies for patients with splenic trauma managed non-operatively: the 2022 World Society of Emergency Surgery consensus document',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '17:52',
+    url: 'https://doi.org/10.1186/s13017-022-00457-5'
+  },
+  {
+    id: 'wses-cesena-2023',
+    kind: 'guideline',
+    year: 2023,
+    authors: 'Sermonesi G, Tian BWCA, Vallicelli C, et al.',
+    title: 'Cesena guidelines: WSES consensus statement on laparoscopic-first approach to general surgery emergencies and abdominal trauma',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '18:57',
+    url: 'https://doi.org/10.1186/s13017-023-00520-9'
   },
   {
     id: 'tacs-2023',

@@ -12,9 +12,9 @@ const DISEASES = [
   id: 'appendicitis',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['wses-appendicitis-2020', 'alvarado-1986'],
+    findings: ['wses-appendicitis-2025', 'wses-appendicitis-2020', 'alvarado-1986'],
     score: ['alvarado-1986'],
-    plan: ['wses-appendicitis-2020'],
+    plan: ['wses-appendicitis-2025', 'wses-appendicitis-2020', 'wses-cesena-2023'],
     triage: ['tacs-2023'],
     caveat: 'LR-оценки дидактические и не откалиброваны; низкий балл Alvarado не исключает аппендицит, особенно у женщин и пожилых.'
   },
@@ -185,9 +185,9 @@ const DISEASES = [
   id: 'cholecystitis',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['tokyo-2018', 'wses-cholecystitis-2020'],
+    findings: ['tokyo-2018', 'wses-cholecystitis-2020', 'wses-cholecystitis-elderly-2019'],
     score: [],
-    plan: ['wses-cholecystitis-2020', 'tokyo-2018'],
+    plan: ['wses-cholecystitis-2020', 'wses-cholecystitis-elderly-2019', 'tokyo-2018'],
     triage: ['tacs-2023'],
     caveat: 'Степень Tokyo 2018 валидирована для острого калькулёзного холецистита; при циррозе, акалькулёзном холецистите и после холецистэктомии она не применима.'
   },
@@ -333,9 +333,9 @@ const DISEASES = [
   id: 'pancreatitis',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['iap-apa-2013', 'atlanta-2012', 'bisap-2008'],
+    findings: ['wses-pancreatitis-2019', 'iap-apa-2013', 'atlanta-2012', 'bisap-2008'],
     score: ['bisap-2008', 'iap-apa-2013'],
-    plan: ['iap-apa-2013', 'atlanta-2012'],
+    plan: ['wses-pancreatitis-2019', 'iap-apa-2013', 'atlanta-2012'],
     triage: ['tacs-2023'],
     caveat: 'BISAP прогнозирует летальность в первые 24 ч, но не определяет необходимость КТ и не заменяет оценку органной недостаточности по Atlanta.'
   },
@@ -498,9 +498,9 @@ const DISEASES = [
   id: 'diverticulitis',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['wses-diverticulitis-2020', 'ascrs-2020'],
+    findings: ['wses-diverticulitis-2020', 'wses-diverticulitis-elderly-2022', 'ascrs-2020'],
     score: [],
-    plan: ['wses-diverticulitis-2020', 'ascrs-2020'],
+    plan: ['wses-diverticulitis-2020', 'wses-diverticulitis-elderly-2022', 'ascrs-2020'],
     triage: ['tacs-2023'],
     caveat: 'КТ — референсный метод; УЗИ зависит от оператора. План не учитывает локальную резистентность флоры и доступность антибиотиков.'
   },
@@ -1117,9 +1117,9 @@ const DISEASES = [
   id: 'ischemia',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['wses-ami-2017'],
+    findings: ['wses-ami-2022', 'wses-ami-2017'],
     score: [],
-    plan: ['wses-ami-2017'],
+    plan: ['wses-ami-2022', 'wses-ami-2017'],
     triage: ['tacs-2023'],
     caveat: 'Диагноз часто запаздывает: нормальная КТ на ранней стадии не исключает ишемию, а КТ-ангиография остаётся методом выбора при подозрении.'
   },
@@ -1424,9 +1424,9 @@ const DISEASES = [
   id: 'trauma',
   evidence: {
     reviewed: '2026-12-10',
-    findings: ['wses-spleen-2017', 'wses-liver-2020'],
+    findings: ['wses-spleen-2017', 'wses-liver-2020', 'wses-bowel-injury-2022', 'wses-dpt-trauma-2019', 'wses-uro-trauma-2019'],
     score: [],
-    plan: ['wses-spleen-2017', 'wses-liver-2020'],
+    plan: ['wses-spleen-2017', 'wses-liver-2020', 'wses-spleen-followup-2022', 'wses-bowel-injury-2022', 'wses-dpt-trauma-2019', 'wses-uro-trauma-2019', 'wses-cesena-2023'],
     triage: ['tacs-2023'],
     caveat: 'FAST зависит от оператора и не исключает забрюшинное повреждение; при нестабильности решение об операции принимается без КТ.'
   },
