@@ -265,6 +265,18 @@ test('библиография: уникальные id, https-ссылки, г�
   for (const s of SOURCES) assert.ok(used.has(s.id), s.id + ': источник не используется ни одним модулем');
 });
 
+test('библиография: устаревшее издание указывает на новое', () => {
+  const { SOURCES, SOURCE_BY_ID } = engine;
+  const linked = SOURCES.filter(s => s.supersededBy);
+  assert.ok(linked.length >= 2, 'должны быть помечены заменённые издания');
+  for (const s of linked) {
+    const newer = SOURCE_BY_ID.get(s.supersededBy);
+    assert.ok(newer, s.id + ': неизвестный преемник ' + s.supersededBy);
+    assert.ok(newer.year > s.year, s.id + ': преемник должен быть новее');
+    assert.equal(newer.kind, s.kind, s.id + ': преемник должен быть того же типа');
+  }
+});
+
 test('страницы: методика подключена, модальное окно удалено', () => {
   const index = readFile('index.html');
   const method = readFile('method.html');

@@ -1,6 +1,6 @@
 # EmSurgDecision
 
-**Версия 2.0** · **Русский** · [English](#english)
+**Версия 2.1** · **Русский** · [English](#english)
 
 Демонстрационная система поддержки врачебных решений в экстренной хирургии: десять неотложных состояний, типизированный путь обследования, байесовский дифференциальный диагноз, профильные шкалы тяжести, план лечения и приоритет операции по классификации new TACS.
 
@@ -71,7 +71,7 @@ python -m http.server 5173 --bind 127.0.0.1
 
 [**Russian**](#emsurgdecision) · **English**
 
-Version 2.0. A demonstration clinical decision-support tool for emergency surgery: ten acute conditions, a typed work-up path, Bayesian differential diagnosis, condition-specific severity scores, a treatment plan and operative priority by the new TACS classification.
+Version 2.1. A demonstration clinical decision-support tool for emergency surgery: ten acute conditions, a typed work-up path, Bayesian differential diagnosis, condition-specific severity scores, a treatment plan and operative priority by the new TACS classification.
 
 **Live app:** https://emsurgdecision-94zvj0.freebuff.site
 

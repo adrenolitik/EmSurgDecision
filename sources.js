@@ -22,7 +22,8 @@ const SOURCES = [
     title: 'Diagnosis and treatment of acute appendicitis: 2020 update of the WSES Jerusalem guidelines',
     journal: 'World Journal of Emergency Surgery',
     ref: '15:27',
-    url: 'https://doi.org/10.1186/s13017-020-00306-3'
+    url: 'https://doi.org/10.1186/s13017-020-00306-3',
+    supersededBy: 'wses-appendicitis-2025'
   },
   {
     id: 'alvarado-1986',
@@ -192,7 +193,8 @@ const SOURCES = [
     title: 'Acute mesenteric ischemia: guidelines of the World Society of Emergency Surgery',
     journal: 'World Journal of Emergency Surgery',
     ref: '12:38',
-    url: 'https://doi.org/10.1186/s13017-017-0150-5'
+    url: 'https://doi.org/10.1186/s13017-017-0150-5',
+    supersededBy: 'wses-ami-2022'
   },
   {
     id: 'wses-ami-2022',
@@ -307,4 +309,4 @@ function sourceIdsFor(evidence) {
 }
 
 /* Версия содержимого приложения: повышается вместе с датой пересмотра. */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';

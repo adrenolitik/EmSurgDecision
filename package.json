@@ -1,13 +1,15 @@
 {
   "name": "emsurgdecision",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "EmSurgDecision — bilingual emergency-surgery decision support with new TACS priority (static app). Regression tests and CI.",
   "scripts": {
-    "test": "node --test tests/engine.test.mjs tests/golden.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/golden.test.mjs tests/site-sync.test.mjs",
     "test:smoke": "node --test tests/smoke.test.mjs",
     "test:all": "npm test && npm run test:smoke",
-    "golden:update": "node tests/update-golden.mjs"
+    "golden:update": "node tests/update-golden.mjs",
+    "check:site": "node scripts/check-site-sync.mjs",
+    "check:links": "node scripts/check-links.mjs"
   },
   "devDependencies": {
     "puppeteer": "^25.19.0"
