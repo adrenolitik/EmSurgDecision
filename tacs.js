@@ -102,8 +102,6 @@ const TACS_CLASSES = [
   }
 ];
 
-const TACS_BY_ID = new Map(TACS_CLASSES.map(c => [c.id, c]));
-
 const TACS_REASONS = {
   ru: {
     instability: 'Гемодинамическая нестабильность',
@@ -201,15 +199,15 @@ const TACS_RULES = {
   }
 };
 
-/* Возвращает класс, причины и данные, по которым принято решение. */
+/* Возвращает класс и причины, по которым принято решение. */
 function tacsFor(d, ctx) {
   const rule = TACS_RULES[d.id];
   if (!rule) return null;
   const result = rule(ctx);
   return {
-    cls: result.id ? TACS_BY_ID.get(result.id) : null,
-    reasons: result.reasons || []
+    cls: result.id ? TACS_CLASSES.find(c => c.id === result.id) : null,
+    reasons: result.reasons
   };
 }
 
-const tacsReason = (id, lang) => (TACS_REASONS[lang] || TACS_REASONS.ru)[id] || id;
+const tacsReason = (id, lang) => TACS_REASONS[lang][id];
