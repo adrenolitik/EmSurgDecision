@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createEngine, readFile } from './harness.mjs';
 import { CASES, answersFor } from './cases.mjs';
 
@@ -274,6 +275,33 @@ test('библиография: устаревшее издание указыв
     assert.ok(newer, s.id + ': неизвестный преемник ' + s.supersededBy);
     assert.ok(newer.year > s.year, s.id + ': преемник должен быть новее');
     assert.equal(newer.kind, s.kind, s.id + ': преемник должен быть того же типа');
+  }
+});
+
+test('установка на телефон: манифест, иконки и service worker', () => {
+  const index = readFile('index.html');
+  const method = readFile('method.html');
+  for (const page of [index, method]) {
+    assert.match(page, /<link rel="manifest" href="manifest\.webmanifest">/);
+    assert.match(page, /<script src="pwa\.js"><\/script>/);
+    assert.match(page, /rel="apple-touch-icon"/);
+  }
+  const manifest = JSON.parse(readFile('manifest.webmanifest'));
+  assert.ok(manifest.name && manifest.short_name, 'имя приложения');
+  assert.equal(manifest.start_url, './', 'приложение должно работать в подкаталоге');
+  assert.equal(manifest.display, 'standalone');
+  assert.deepEqual(manifest.icons.map(i => i.sizes).sort(), ['192x192', '512x512']);
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, 'image/png', icon.src + ': тип иконки');
+    assert.ok(fs.statSync(new URL('../' + icon.src, import.meta.url)).size > 0, icon.src + ': файл иконки');
+  }
+  const sw = readFile('sw.js');
+  assert.match(readFile('pwa.js'), /serviceWorker\.register\('sw\.js'\)/);
+  const cache = sw.match(/const CACHE = 'emsurgdecision-([^']+)';/);
+  assert.ok(cache, 'имя кеша в service worker');
+  assert.equal(cache[1], engine.APP_VERSION, 'версия кеша должна совпадать с APP_VERSION');
+  for (const asset of ['index.html', 'method.html', 'styles.css', 'app.js', 'tacs.js', 'manifest.webmanifest']) {
+    assert.ok(sw.includes("'" + asset + "'"), 'service worker не кеширует ' + asset);
   }
 });
 

@@ -1,0 +1,16 @@
+{
+  "name": "EmSurgDecision",
+  "short_name": "EmSurgDecision",
+  "description": "Клиническая поддержка решений в экстренной хирургии: аудируемый путь, new TACS.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f2ea",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

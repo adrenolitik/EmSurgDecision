@@ -13,6 +13,7 @@
 ## Возможности
 
 - **10 неотложных состояний:** острый аппендицит, острый холецистит, острый панкреатит, острый дивертикулит, ущемлённая грыжа, перфоративная и кровоточащая пептическая язва, острый мезентериальный тромбоз, острая кишечная непроходимость, травма живота.
+- **Установка на телефон и работа без сети.** Манифест и service worker кэшируют файлы приложения: его можно добавить на домашний экран и открыть в операционной без интернета.
 - **Типизированный шаг вместо свободного текста.** На каждом этапе — вопрос с закрытым списком вариантов, вероятность каждого варианта, правило выбора и запись в журнал.
 - **Дифференциальный диагноз по теореме Байеса.** Для каждого признака задана пара отношений правдоподобия (LR+ и LR−); ответ «нет данных» не меняет распределение.
 - **Профильные шкалы:** Alvarado, Tokyo 2018, BISAP, Hinchey, Boey, Glasgow–Blatchford, индекс странгуляции, перитонеальные признаки при ишемии.
@@ -82,6 +83,7 @@ Version 2.1. A demonstration clinical decision-support tool for emergency surger
 ## Features
 
 - **10 emergency conditions:** acute appendicitis, acute cholecystitis, acute pancreatitis, acute diverticulitis, incarcerated hernia, perforated and bleeding peptic ulcer, acute mesenteric ischaemia, acute intestinal obstruction and abdominal trauma.
+- **Install to a phone and work offline.** A manifest and a service worker cache the app files: add it to the home screen and open it in the operating theatre without internet.
 - **A typed step instead of prose.** Every stage is a question with a closed list of options, a probability for each option, a selection rule and a log entry.
 - **Bayesian differential diagnosis.** Each finding has a pair of likelihood ratios (LR+ and LR−); “no data” does not change the distribution.
 - **Condition-specific scores:** Alvarado, Tokyo 2018, BISAP, Hinchey, Boey, Glasgow–Blatchford, strangulation index and peritoneal signs in ischaemia.

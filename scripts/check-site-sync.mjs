@@ -12,7 +12,8 @@ const dist = join(root, 'EmSurgDecision', 'site-dist');
 
 export const APP_FILES = [
   'app.js', 'data.js', 'data.en.js', 'i18n.js', 'index.html',
-  'method.html', 'method.js', 'sources.js', 'styles.css', 'tacs.js'
+  'method.html', 'method.js', 'sources.js', 'styles.css', 'tacs.js',
+  'manifest.webmanifest', 'pwa.js', 'sw.js', 'icon-192.png', 'icon-512.png'
 ];
 
 /* Возвращает расхождения. Отсутствие site-dist — не ошибка: приложение работает и без него. */
