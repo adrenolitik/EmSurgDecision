@@ -7,6 +7,7 @@ const TACS_CLASSES = [
   {
     id: 'red',
     colour: '#b91c1c',
+    hours: 0,
     ru: {
       label: 'Красный',
       time: 'Немедленная операция',
@@ -23,6 +24,7 @@ const TACS_CLASSES = [
   {
     id: 'orange',
     colour: '#c2410c',
+    hours: 1,
     ru: {
       label: 'Оранжевый',
       time: 'Операция в течение 1 часа',
@@ -39,6 +41,7 @@ const TACS_CLASSES = [
   {
     id: 'yellow',
     colour: '#a16207',
+    hours: 6,
     ru: {
       label: 'Жёлтый',
       time: 'Операция в течение 6 часов',
@@ -55,6 +58,7 @@ const TACS_CLASSES = [
   {
     id: 'green',
     colour: '#15803d',
+    hours: 12,
     ru: {
       label: 'Зелёный',
       time: 'Операция в течение 12 часов',
@@ -71,6 +75,7 @@ const TACS_CLASSES = [
   {
     id: 'blue',
     colour: '#1d4ed8',
+    hours: 24,
     ru: {
       label: 'Синий',
       time: 'Операция в течение 24–48 часов',
@@ -87,6 +92,7 @@ const TACS_CLASSES = [
   {
     id: 'white',
     colour: '#6b7280',
+    hours: 72,
     ru: {
       label: 'Белый',
       time: 'В течение 3–4 дней, в пределах недели',

@@ -17,6 +17,7 @@ const state = {
   completed: [],
   activeStage: null,
   finalized: false,
+  diagnosisAt: null,
   audit: [],
   patient: { ...DEFAULT_PATIENT }
 };
@@ -218,6 +219,7 @@ function openDisease(id) {
   state.completed = [];
   state.activeStage = null;
   state.finalized = false;
+  state.diagnosisAt = null;
   state.audit = [];
   state.patient = { ...DEFAULT_PATIENT };
   resetPatientForm();
@@ -389,6 +391,7 @@ function finalize(d) {
   const post = posterior(d);
   const top = topDiagnoses(d, post, 4);
   state.finalized = true;
+  state.diagnosisAt = new Date().toISOString();
   state.audit.push({
     kind: 'diagnosis',
     options: top.map(o => ({ id: o.id, p: o.p })),
@@ -459,6 +462,39 @@ function triageInfo(assessment) {
   return { cls, label: text('label') || t('triage.none'), time: text('time'), scenario: text('scenario') };
 }
 
+/* Время постановки диагноза и целевой срок до операции по классу. */
+const clockFormat = iso => new Date(iso).toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', {
+  dateStyle: 'short', timeStyle: 'short'
+});
+
+function triageDeadline(assessment) {
+  if (!assessment || !assessment.cls) return null;
+  const at = state.diagnosisAt || new Date().toISOString();
+  const hours = assessment.cls.hours;
+  return {
+    at,
+    hours,
+    immediate: hours === 0,
+    target: new Date(new Date(at).getTime() + hours * 3600000).toISOString()
+  };
+}
+
+function deadlineText(assessment) {
+  const deadline = triageDeadline(assessment);
+  if (!deadline) return '';
+  return deadline.immediate
+    ? t('triage.immediate')
+    : t('triage.targetValue', { time: clockFormat(deadline.target), hours: deadline.hours });
+}
+
+/* Значение для поля datetime-local: местное время без секунд. */
+const localInputValue = iso => {
+  const date = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) +
+    'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+};
+
 /* Основания класса в виде готовых строк для карточки и отчёта. */
 const triageReasonList = assessment =>
   (assessment.reasons.length ? assessment.reasons : ['primary'])
@@ -491,6 +527,11 @@ function renderTriage(d) {
       '<div class="section-body">' +
         '<div class="tacs-top">' + badge + '</div>' +
         (cls ? '<p class="tacs-scenario">' + esc(info.scenario) + '</p>' : '') +
+        (cls ? '<div class="tacs-timing">' +
+          '<label for="tacs-dx-at">' + t('triage.diagnosisAt') + '</label>' +
+          '<input id="tacs-dx-at" type="datetime-local" value="' + esc(localInputValue(state.diagnosisAt || new Date().toISOString())) + '">' +
+          '<span class="tacs-deadline" id="tacs-deadline">' + esc(t('triage.target') + ': ' + deadlineText(assessment)) + '</span>' +
+        '</div>' : '') +
         '<div class="tacs-reasons"><h4>' + t('triage.reasons') + '</h4><ul>' + reasons + '</ul></div>' +
         '<details class="tacs-all"><summary>' + t('triage.all') + '</summary>' +
           '<div class="method-table-wrap"><table class="method-table tacs-table"><tbody>' + rows + '</tbody></table></div>' +
@@ -500,6 +541,14 @@ function renderTriage(d) {
           '<span class="src-line-sep">·</span><a href="method.html">' + t('evidence.method') + '</a></p>' +
       '</div>' +
     '</section>';
+
+  const dxInput = $('#tacs-dx-at');
+  if (dxInput) dxInput.addEventListener('change', () => {
+    if (!dxInput.value) return;
+    state.diagnosisAt = new Date(dxInput.value).toISOString();
+    const deadline = $('#tacs-deadline');
+    if (deadline) deadline.textContent = t('triage.target') + ': ' + deadlineText(assessment);
+  });
 }
 
 function renderPlan(d) {
@@ -648,6 +697,9 @@ function triagePayload(d, ctx) {
     timeToSurgery: cls ? tacsText(cls, 'time') : null,
     scenario: cls ? tacsText(cls, 'scenario') : null,
     reasons: assessment.reasons.map(id => tacsReason(id, LANG)),
+    diagnosisAt: state.diagnosisAt,
+    targetHours: cls ? cls.hours : null,
+    targetAt: cls && state.diagnosisAt ? triageDeadline(assessment).target : null,
     source: 'tacs-2023'
   };
 }
@@ -803,7 +855,9 @@ function renderReport(d) {
       (triageView
         ? '<p><i>' + t('triage.report') + ':</i> <b>' + esc(triageView.label) + '</b>' +
             (triageView.time ? ' — ' + esc(triageView.time) : '') +
-            (triageReasons.length ? ' · ' + t('triage.reasons') + ': ' + esc(triageReasons.join('; ')) : '') + '</p>'
+            (triageReasons.length ? ' · ' + t('triage.reasons') + ': ' + esc(triageReasons.join('; ')) : '') + '</p>' +
+          '<p><i>' + t('triage.diagnosisAt') + ':</i> ' + esc(clockFormat(state.diagnosisAt || new Date().toISOString())) +
+            ' · <i>' + t('triage.target') + ':</i> ' + esc(deadlineText(triage)) + '</p>'
         : '') +
       '<p class="rpt-review">' + t('report.reviewed') + ': ' + esc(formatReviewDate(ev.reviewed)) +
         ' · ' + t('evidence.count', { n: moduleSources(d).length }) + '</p>' +

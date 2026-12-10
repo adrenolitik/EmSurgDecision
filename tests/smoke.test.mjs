@@ -145,13 +145,26 @@ test('smoke: страница рендерится и считает случа�
     time: document.querySelector('#triage .tacs-time')?.textContent,
     reasons: document.querySelectorAll('#triage .tacs-reasons li').length,
     classes: document.querySelectorAll('#triage .tacs-table tbody tr').length,
-    source: document.querySelector('#triage .src-line .ref')?.getAttribute('href')
+    source: document.querySelector('#triage .src-line .ref')?.getAttribute('href'),
+    dxInput: document.querySelector('#tacs-dx-at')?.value,
+    deadline: document.querySelector('#tacs-deadline')?.textContent
   }));
   assert.ok(triage.badge, 'после заключения должен быть класс new TACS');
   assert.ok(triage.time, 'у класса должен быть срок до операции');
   assert.ok(triage.reasons >= 1, 'у класса должны быть основания');
   assert.equal(triage.classes, 6, 'в карточке должны быть все шесть классов');
   assert.equal(triage.source, 'method.html#ref-tacs-2023', 'ссылка на источник new TACS');
+  assert.match(triage.dxInput || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, 'в карточке должно быть время диагноза');
+  assert.ok(triage.deadline, 'в карточке должен быть целевой срок');
+
+  const deadline = await page.evaluate(() => {
+    const input = document.querySelector('#tacs-dx-at');
+    input.value = '2026-01-02T09:00';
+    input.dispatchEvent(new Event('change'));
+    return document.querySelector('#tacs-deadline').textContent;
+  });
+  assert.notEqual(deadline, triage.deadline, 'срок пересчитывается от изменённого времени');
+  assert.match(deadline, /02[./]01[./]2026/, 'срок относится к изменённой дате');
 
   // Печать: подменяем диалог, чтобы проверить сам отчёт и его разметку.
   await page.evaluate(() => { window.print = () => { window.__printed = true; }; });

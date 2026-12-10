@@ -401,6 +401,36 @@ test('печатный отчёт: пациент, ответы, вероятн�
   setLanguage('ru', false);
 });
 
+test('отчёт: время постановки диагноза и целевой срок по классу new TACS', () => {
+  const caseDef = CASES.find(c => c.id === 'appendicitis');
+  engine.openDisease(caseDef.id);
+  const d = engine.getDisease();
+  const answers = answersFor(caseDef);
+  for (const st of d.stages) {
+    for (const f of st.findings) if (answers[f.id]) state.answers[f.id] = answers[f.id];
+    state.activeStage = st.id;
+    commitStage(d, actionSet(d, posterior(d)));
+  }
+  assert.equal(state.finalized, true);
+  const assessment = engine.tacsFor(d, engine.caseContext(d));
+  assert.ok(assessment && assessment.cls, 'у случая должен быть класс');
+  state.diagnosisAt = '2026-12-10T08:00:00.000Z';
+  const format = lang => new Date(new Date(state.diagnosisAt).getTime() + assessment.cls.hours * 3600000)
+    .toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+
+  engine.renderReport(d);
+  let html = ctx.document.querySelector('#report').innerHTML;
+  assert.ok(html.includes(t('triage.diagnosisAt')), 'время диагноза в отчёте');
+  assert.ok(html.includes(t('triage.target')), 'целевой срок в отчёте');
+  assert.ok(html.includes(format('ru')), 'целевой срок = диагноз + часы класса: ' + format('ru'));
+
+  setLanguage('en', false);
+  engine.renderReport(engine.getDisease());
+  html = ctx.document.querySelector('#report').innerHTML;
+  assert.ok(html.includes(format('en')), 'срок пересчитывается с языком: ' + format('en'));
+  setLanguage('ru', false);
+});
+
 test('приоритет new TACS: шесть классов, причины и контрольные случаи', () => {
   const { TACS_CLASSES, tacsFor, tacsReason } = engine;
   assert.equal(TACS_CLASSES.length, 6);
@@ -412,7 +442,9 @@ test('приоритет new TACS: шесть классов, причины и 
       nonEmptyString(c.en[field], c.id + '.en.' + field);
     }
     assert.notEqual(c.en.label, c.ru.label, c.id + ': класс не переведён');
+    assert.ok(Number.isInteger(c.hours) && c.hours >= 0, c.id + ': срок в часах');
   }
+  assert.equal(TACS_CLASSES.map(c => c.hours).join(','), '0,1,6,12,24,72', 'сроки классов');
   assert.notEqual(tacsReason('instability', 'en'), tacsReason('instability', 'ru'), 'причины должны переводиться');
 
   const patient = { age: 55, sex: 'm', pregnant: false, penAllergy: false, egfr: 90, anticoag: false, immuno: false };

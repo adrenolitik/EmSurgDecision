@@ -685,6 +685,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 44px); }
 .biblio li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fdfbf5; font-size: 13px; scroll-margin-top: 84px; }
 .biblio li b { font-weight: 600; color: var(--ink); }
 .biblio li:target { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
+.tacs-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fdfbf5; }
+.tacs-timing label { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.tacs-timing input { font: inherit; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--ink); }
+.tacs-deadline { font-size: 13px; font-weight: 600; color: var(--ink); }
 .biblio .biblio-used { color: var(--muted); font-size: 12px; }
 .biblio .biblio-used a { color: var(--teal); text-decoration: none; border-bottom: 1px solid currentColor; }
 .biblio .biblio-superseded { font-size: 12px; color: var(--amber); }
