@@ -1,4 +1,4 @@
-/* SurgDecision — клиническая база.
+/* EmSurgDecision — клиническая база.
    Дифференциалы, таблицы отношений правдоподобия, шкалы тяжести и планы лечения.
    Все дозы — для взрослых; при СКФ < 30 требуется коррекция. */
 
@@ -11,10 +11,11 @@ const DISEASES = [
 {
   id: 'appendicitis',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-appendicitis-2020', 'alvarado-1986'],
     score: ['alvarado-1986'],
     plan: ['wses-appendicitis-2020'],
+    triage: ['tacs-2023'],
     caveat: 'LR-оценки дидактические и не откалиброваны; низкий балл Alvarado не исключает аппендицит, особенно у женщин и пожилых.'
   },
   name: 'Острый аппендицит',
@@ -183,10 +184,11 @@ const DISEASES = [
 {
   id: 'cholecystitis',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['tokyo-2018', 'wses-cholecystitis-2020'],
     score: [],
     plan: ['wses-cholecystitis-2020', 'tokyo-2018'],
+    triage: ['tacs-2023'],
     caveat: 'Степень Tokyo 2018 валидирована для острого калькулёзного холецистита; при циррозе, акалькулёзном холецистите и после холецистэктомии она не применима.'
   },
   name: 'Острый холецистит',
@@ -330,10 +332,11 @@ const DISEASES = [
 {
   id: 'pancreatitis',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['iap-apa-2013', 'atlanta-2012', 'bisap-2008'],
     score: ['bisap-2008', 'iap-apa-2013'],
     plan: ['iap-apa-2013', 'atlanta-2012'],
+    triage: ['tacs-2023'],
     caveat: 'BISAP прогнозирует летальность в первые 24 ч, но не определяет необходимость КТ и не заменяет оценку органной недостаточности по Atlanta.'
   },
   name: 'Острый панкреатит',
@@ -494,10 +497,11 @@ const DISEASES = [
 {
   id: 'diverticulitis',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-diverticulitis-2020', 'ascrs-2020'],
     score: [],
     plan: ['wses-diverticulitis-2020', 'ascrs-2020'],
+    triage: ['tacs-2023'],
     caveat: 'КТ — референсный метод; УЗИ зависит от оператора. План не учитывает локальную резистентность флоры и доступность антибиотиков.'
   },
   name: 'Острый дивертикулит',
@@ -636,10 +640,11 @@ const DISEASES = [
 {
   id: 'hernia',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-hernia-2017'],
     score: ['wses-hernia-2017'],
     plan: ['wses-hernia-2017'],
+    triage: ['tacs-2023'],
     caveat: 'Индекс странгуляции — ориентировочная эвристика на основе факторов риска из руководства, а не валидированная шкала; клиническая картина важнее суммы баллов.'
   },
   name: 'Ущемлённая грыжа',
@@ -788,10 +793,11 @@ const DISEASES = [
 {
   id: 'perforation',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-ppu-2020'],
     score: ['boey-1987', 'wses-ppu-2020'],
     plan: ['wses-ppu-2020'],
+    triage: ['tacs-2023'],
     caveat: 'Boey валидирован для прободной дуоденальной язвы; при перфорации другой локализации оценка ориентировочная.'
   },
   name: 'Перфоративная пептическая язва',
@@ -945,10 +951,11 @@ const DISEASES = [
 {
   id: 'bleeding',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-ppu-2020', 'esge-2021'],
     score: ['blatchford-2000', 'esge-2021'],
     plan: ['esge-2021', 'wses-ppu-2020'],
+    triage: ['tacs-2023'],
     caveat: 'Glasgow–Blatchford оценивает потребность во вмешательстве, а не летальность; при варикозном кровотечении шкала не применяется.'
   },
   name: 'Кровоточащая пептическая язва',
@@ -1109,10 +1116,11 @@ const DISEASES = [
 {
   id: 'ischemia',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-ami-2017'],
     score: [],
     plan: ['wses-ami-2017'],
+    triage: ['tacs-2023'],
     caveat: 'Диагноз часто запаздывает: нормальная КТ на ранней стадии не исключает ишемию, а КТ-ангиография остаётся методом выбора при подозрении.'
   },
   name: 'Острый мезентериальный тромбоз',
@@ -1256,10 +1264,11 @@ const DISEASES = [
 {
   id: 'obstruction',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['bologna-2018'],
     score: [],
     plan: ['bologna-2018'],
+    triage: ['tacs-2023'],
     caveat: 'Отсутствие газа в прямой кишке и уровни на обзорной рентгенограмме не исключают странгуляцию; при сомнении предпочтительна КТ.'
   },
   name: 'Острая кишечная непроходимость',
@@ -1414,10 +1423,11 @@ const DISEASES = [
 {
   id: 'trauma',
   evidence: {
-    reviewed: '2026-11-26',
+    reviewed: '2026-12-10',
     findings: ['wses-spleen-2017', 'wses-liver-2020'],
     score: [],
     plan: ['wses-spleen-2017', 'wses-liver-2020'],
+    triage: ['tacs-2023'],
     caveat: 'FAST зависит от оператора и не исключает забрюшинное повреждение; при нестабильности решение об операции принимается без КТ.'
   },
   name: 'Травма живота',

@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Методика и границы применимости — SurgDecision</title>
-<meta name="description" content="Методика, доказательная база, даты пересмотра и границы применимости SurgDecision." data-i18n-attr="content:method.lead">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' fill='%23fbf8f0' text-anchor='middle'%3ESD%3C/text%3E%3C/svg%3E">
+<title>Методика и границы применимости — EmSurgDecision</title>
+<meta name="description" content="Методика, доказательная база, даты пересмотра и границы применимости EmSurgDecision." data-i18n-attr="content:method.lead">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' fill='%23fbf8f0' text-anchor='middle'%3EES%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body class="method-page">
 
 <header class="topbar">
   <div class="brand">
-    <a class="brand-mark" href="index.html">SD</a>
+    <a class="brand-mark" href="index.html">ES</a>
     <div class="brand-text">
-      <h1><a href="index.html">SurgDecision</a></h1>
+      <h1><a href="index.html">EmSurgDecision</a></h1>
       <p data-i18n="brand.subtitle">Экстренная хирургия · аудируемые решения</p>
     </div>
   </div>
@@ -33,8 +33,8 @@
       <p class="eyebrow" data-i18n="evidence.method">Методика и границы применимости</p>
       <h2 data-i18n="method.pageTitle">Методика и границы применимости</h2>
       <p class="lead" data-i18n="method.lead">
-        Как SurgDecision получает вероятности, откуда взяты шкалы и планы, что инструмент не умеет
-        и как проверить любое клиническое утверждение модуля.
+        Как EmSurgDecision получает вероятности, откуда взяты шкалы, планы и приоритет операции,
+        что инструмент не умеет и как проверить любое клиническое утверждение модуля.
       </p>
       <p class="method-stamp" id="stamp"></p>
     </div>
@@ -87,6 +87,27 @@
     </div>
   </section>
 
+  <section class="section" id="tacs">
+    <div class="section-head"><h2 data-i18n="method.tacsTitle">Приоритет операции по new TACS</h2></div>
+    <div class="section-body method-prose">
+      <p data-i18n="method.tacsP1"></p>
+      <p data-i18n="method.tacsP2"></p>
+      <div class="method-table-wrap">
+        <table class="method-table tacs-table">
+          <thead>
+            <tr>
+              <th data-i18n="method.colColour">Класс</th>
+              <th data-i18n="method.colTime">Срок до операции</th>
+              <th data-i18n="method.colScenario">Клинический сценарий</th>
+              <th data-i18n="method.colDiseases">Заболевания</th>
+            </tr>
+          </thead>
+          <tbody id="tacs-classes"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="modules-section">
     <div class="section-head"><h2 data-i18n="method.modulesTitle">Модули, даты пересмотра и ограничения</h2></div>
     <div class="section-body">
@@ -119,7 +140,7 @@
 
 <footer class="foot">
   <p data-i18n="footer.text">
-    SurgDecision · демонстрационная система поддержки решений. Решение всегда остаётся за хирургом.
+    EmSurgDecision · демонстрационная система поддержки решений. Решение всегда остаётся за хирургом.
   </p>
 </footer>
 
@@ -127,6 +148,7 @@
 <script src="data.js"></script>
 <script src="data.en.js"></script>
 <script src="i18n.js"></script>
+<script src="tacs.js"></script>
 <script src="method.js"></script>
 </body>
 </html>

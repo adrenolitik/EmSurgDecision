@@ -1,4 +1,4 @@
-/* SurgDecision — движок решений и интерфейс. */
+/* EmSurgDecision — движок решений, приоритет new TACS и интерфейс. */
 
 const DEFAULT_PATIENT = { age: 55, sex: 'm', pregnant: false, penAllergy: false, egfr: 90, anticoag: false, immuno: false };
 const PATIENT_FIELDS = [
@@ -40,7 +40,7 @@ function evidenceOf(d) {
 /* Источники модуля в порядке нумерации ссылок: признаки → шкала → план. */
 function moduleSources(d) {
   const ev = evidenceOf(d);
-  const ids = [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || [])])];
+  const ids = [...new Set([...(ev.findings || []), ...(ev.score || []), ...(ev.plan || []), ...(ev.triage || [])])];
   return ids.map(id => SOURCE_BY_ID.get(id)).filter(Boolean);
 }
 
@@ -226,7 +226,7 @@ function openDisease(id) {
   resetPatientForm();
   $('#picker').hidden = true;
   $('#case').hidden = false;
-  document.title = getDisease().name + ' — SurgDecision';
+  document.title = getDisease().name + ' — EmSurgDecision';
   window.scrollTo({ top: 0, behavior: 'instant' });
   renderCase();
 }
@@ -238,6 +238,7 @@ function renderCase() {
   renderDdx(d);
   renderStep(d);
   renderConclusion(d);
+  renderTriage(d);
   renderPlan(d);
   renderEvidence(d);
   renderAudit(d);
@@ -450,6 +451,50 @@ function renderConclusion(d) {
     '</section>';
 }
 
+/* ---------------- new TACS priority ---------------- */
+
+const tacsText = (cls, field) => (cls[LANG] || cls.ru)[field];
+
+function renderTriage(d) {
+  const el = $('#triage');
+  if (!el) return;
+  if (!state.finalized) { el.innerHTML = ''; return; }
+  const assessment = tacsFor(d, caseContext(d));
+  if (!assessment) { el.innerHTML = ''; return; }
+  const cls = assessment.cls;
+
+  const badge = cls
+    ? '<span class="tacs-badge" style="--tacs:' + cls.colour + '">' + esc(tacsText(cls, 'label')) + '</span>' +
+      '<span class="tacs-time">' + esc(tacsText(cls, 'time')) + '</span>'
+    : '<span class="tacs-badge none">' + t('triage.none') + '</span>';
+
+  const reasons = (assessment.reasons.length ? assessment.reasons : cls ? ['primary'] : [])
+    .map(id => '<li>' + esc(id === 'primary' ? t('triage.primary') : tacsReason(id, LANG)) + '</li>').join('');
+
+  const rows = TACS_CLASSES.map(c =>
+    '<tr' + (cls && c.id === cls.id ? ' class="on"' : '') + '>' +
+      '<th><span class="tacs-dot" style="--tacs:' + c.colour + '"></span>' + esc(tacsText(c, 'label')) + '</th>' +
+      '<td>' + esc(tacsText(c, 'time')) + '</td>' +
+      '<td>' + esc(tacsText(c, 'scenario')) + '</td>' +
+    '</tr>').join('');
+
+  el.innerHTML =
+    '<section class="section tacs">' +
+      '<div class="section-head"><h2>' + t('triage.title') + '</h2><span class="tag">' + t('triage.tag') + '</span></div>' +
+      '<div class="section-body">' +
+        '<div class="tacs-top">' + badge + '</div>' +
+        (cls ? '<p class="tacs-scenario">' + esc(tacsText(cls, 'scenario')) + '</p>' : '') +
+        '<div class="tacs-reasons"><h4>' + t('triage.reasons') + '</h4><ul>' + reasons + '</ul></div>' +
+        '<details class="tacs-all"><summary>' + t('triage.all') + '</summary>' +
+          '<div class="method-table-wrap"><table class="method-table tacs-table"><tbody>' + rows + '</tbody></table></div>' +
+        '</details>' +
+        '<p class="ddx-note">' + t('triage.caveat') + '</p>' +
+        '<p class="src-line">' + t('evidence.source') + ': ' + refsFor(d, ['tacs-2023']) +
+          '<span class="src-line-sep">·</span><a href="method.html">' + t('evidence.method') + '</a></p>' +
+      '</div>' +
+    '</section>';
+}
+
 function renderPlan(d) {
   const el = $('#plan');
   if (!state.finalized) { el.innerHTML = ''; return; }
@@ -496,7 +541,8 @@ function renderEvidence(d) {
   const groups = [
     group(t('evidence.findingsGroup'), ev.findings),
     group(t('evidence.scoreGroup'), ev.score),
-    group(t('evidence.planGroup'), ev.plan)
+    group(t('evidence.planGroup'), ev.plan),
+    group(t('evidence.triageGroup'), ev.triage)
   ].filter(Boolean).join('');
 
   el.innerHTML =
@@ -585,10 +631,24 @@ function renderAudit(d) {
   if (ex) ex.addEventListener('click', () => exportCase(d));
 }
 
+function triagePayload(d, ctx) {
+  const assessment = tacsFor(d, ctx);
+  if (!assessment) return null;
+  const cls = assessment.cls;
+  return {
+    class: cls ? cls.id : null,
+    label: cls ? tacsText(cls, 'label') : null,
+    timeToSurgery: cls ? tacsText(cls, 'time') : null,
+    scenario: cls ? tacsText(cls, 'scenario') : null,
+    reasons: assessment.reasons.map(id => tacsReason(id, LANG)),
+    source: 'tacs-2023'
+  };
+}
+
 function exportCase(d) {
   const ctx = caseContext(d);
   const payload = {
-    tool: 'SurgDecision',
+    tool: 'EmSurgDecision',
     language: LANG,
     generatedAt: new Date().toISOString(),
     disease: { id: d.id, name: d.name, icd: d.icd },
@@ -596,6 +656,7 @@ function exportCase(d) {
     findings: state.answers,
     posterior: topDiagnoses(d, posterior(d), d.differential.length),
     score: ctx.score,
+    triage: triagePayload(d, ctx),
     finalized: state.finalized,
     version: APP_VERSION,
     evidence: {
@@ -621,7 +682,7 @@ function exportCase(d) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'surgdecision-' + d.id + '.json';
+  a.download = 'emsurgdecision-' + d.id + '.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -642,6 +703,7 @@ function renderReport(d) {
   const ctx = caseContext(d);
   const score = ctx.score;
   const sev = d.severity(ctx);
+  const triage = state.finalized ? tacsFor(d, ctx) : null;
   const patient = state.patient;
   const yesNo = value => value ? t('audit.yes') : t('audit.no');
   const generated = new Date().toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', {
@@ -719,7 +781,7 @@ function renderReport(d) {
 
   el.innerHTML =
     '<header class="rpt-head">' +
-      '<div><span class="rpt-brand">SurgDecision</span>' +
+      '<div><span class="rpt-brand">EmSurgDecision</span>' +
         '<span class="rpt-sub">' + t('report.title') + '</span></div>' +
       '<div class="rpt-meta">' + t('report.generated') + ': ' + esc(generated) +
         '<br>v' + esc(APP_VERSION) + '</div>' +
@@ -729,6 +791,11 @@ function renderReport(d) {
     '<div class="rpt-summary">' +
       '<p><i>' + t('report.leading') + ':</i> <b>' + esc(lead.label) + '</b> — ' + pct(lead.p) + '% · ' +
         esc(sev.label) + '</p>' +
+      (triage
+        ? '<p><i>' + t('triage.report') + ':</i> <b>' +
+            esc(triage.cls ? tacsText(triage.cls, 'label') : t('triage.none')) + '</b>' +
+            (triage.cls ? ' — ' + esc(tacsText(triage.cls, 'time')) : '') + '</p>'
+        : '') +
       '<p class="rpt-review">' + t('report.reviewed') + ': ' + esc(formatReviewDate(ev.reviewed)) +
         ' · ' + t('evidence.count', { n: moduleSources(d).length }) + '</p>' +
     '</div>' +
@@ -763,7 +830,7 @@ function renderAll() {
   renderPicker();
   const d = getDisease();
   if (d) {
-    document.title = d.name + ' — SurgDecision';
+    document.title = d.name + ' — EmSurgDecision';
     renderCase();
   } else {
     document.title = t('app.title');

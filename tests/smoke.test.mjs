@@ -59,7 +59,7 @@ test('smoke: страница рендерится и считает случа�
   }));
   assert.equal(picker.cards, 10, 'должно быть 10 карточек состояний');
   assert.equal(picker.firstTitle, 'Острый аппендицит');
-  assert.match(picker.title, /SurgDecision/);
+  assert.match(picker.title, /EmSurgDecision/);
 
   await page.click('#disease-grid .dcard');
   await page.waitForSelector('#case:not([hidden]) #step .options .opt');
@@ -104,7 +104,7 @@ test('smoke: страница рендерится и считает случа�
     card: document.querySelector('#disease-grid .dcard h3')?.textContent,
     stepTitle: document.querySelector('#step .section-head h2')?.textContent,
     audit: document.querySelector('#audit .audit-entry .what')?.textContent,
-    stored: localStorage.getItem('surgdecision.lang')
+    stored: localStorage.getItem('emsurgdecision.lang')
   }));
   assert.equal(english.lang, 'en');
   assert.equal(english.card, 'Acute appendicitis');
@@ -140,6 +140,19 @@ test('smoke: страница рендерится и считает случа�
   await page.click('#step .opt[data-act="final"]');
   await page.waitForSelector('#conclusion .concl-name');
 
+  const triage = await page.evaluate(() => ({
+    badge: document.querySelector('#triage .tacs-badge')?.textContent,
+    time: document.querySelector('#triage .tacs-time')?.textContent,
+    reasons: document.querySelectorAll('#triage .tacs-reasons li').length,
+    classes: document.querySelectorAll('#triage .tacs-table tbody tr').length,
+    source: document.querySelector('#triage .src-line .ref')?.getAttribute('href')
+  }));
+  assert.ok(triage.badge, 'после заключения должен быть класс new TACS');
+  assert.ok(triage.time, 'у класса должен быть срок до операции');
+  assert.ok(triage.reasons >= 1, 'у класса должны быть основания');
+  assert.equal(triage.classes, 6, 'в карточке должны быть все шесть классов');
+  assert.equal(triage.source, 'method.html#ref-tacs-2023', 'ссылка на источник new TACS');
+
   // Печать: подменяем диалог, чтобы проверить сам отчёт и его разметку.
   await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
   await page.click('#btn-print');
@@ -157,6 +170,7 @@ test('smoke: страница рендерится и считает случа�
   assert.equal(printed.hasReport, true, 'отчёт должен быть сформирован');
   assert.equal(printed.entries, printed.auditEntries, 'журнал решений должен попасть в отчёт');
   assert.equal(printed.panels, 0, 'в отчёте не должно быть панелей и кнопок интерфейса');
+  assert.match(printed.text, /new TACS priority/, 'в отчёте должен быть приоритет new TACS');
   for (const section of ['Case report', 'Patient', 'Answers by stage', 'Treatment plan', 'Decision log', 'Disclaimer']) {
     assert.ok(printed.text.includes(section), 'раздел отчёта: ' + section);
   }
@@ -179,6 +193,7 @@ test('smoke: страница рендерится и считает случа�
   const methodPage = await page.evaluate(hashes => ({
     biblio: [...document.querySelectorAll('#bibliography > li')].map(li => li.id),
     modules: document.querySelectorAll('#modules tr').length,
+    tacsRows: document.querySelectorAll('#tacs-classes tr').length,
     reviewed: [...document.querySelectorAll('#modules time')].map(t => t.getAttribute('datetime')),
     moduleRefs: [...document.querySelectorAll('#modules .module-src .ref')].map(a => a.getAttribute('href')),
     allRefsResolve: [...document.querySelectorAll('#modules .module-src .ref')]
@@ -191,6 +206,7 @@ test('smoke: страница рендерится и считает случа�
   assert.ok(methodPage.biblio.length >= 10, 'библиография должна быть отрисована');
   assert.equal(new Set(methodPage.biblio).size, methodPage.biblio.length, 'якоря библиографии должны быть уникальны');
   assert.equal(methodPage.modules, 10, 'в таблице должен быть один строка на модуль');
+  assert.equal(methodPage.tacsRows, 6, 'на странице методики должны быть все шесть классов new TACS');
   assert.ok(methodPage.reviewed.every(date => /^\d{4}-\d{2}-\d{2}$/.test(date)), 'у каждого модуля есть дата пересмотра');
   assert.ok(methodPage.moduleRefs.length >= 10);
   assert.equal(methodPage.allRefsResolve, true, 'ссылки модулей должны вести к записям библиографии');

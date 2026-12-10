@@ -208,7 +208,7 @@ test('переключение языка меняет тексты и сохр�
   setLanguage('ru', true);
   assert.equal(t('nav.print'), 'Печать');
   assert.equal(engine.getDisease().name, 'Острый аппендицит');
-  assert.equal(ctx.localStorage.getItem('surgdecision.lang'), 'ru');
+  assert.equal(ctx.localStorage.getItem('emsurgdecision.lang'), 'ru');
 });
 
 test('доказательная база: дата пересмотра, источники и ограничения у каждого модуля', () => {
@@ -222,7 +222,7 @@ test('доказательная база: дата пересмотра, ист
     assert.ok(!Number.isNaN(date.getTime()), d.id + ': невалидная дата пересмотра');
     assert.ok(ev.reviewed <= today, d.id + ': дата пересмотра в будущем');
     assert.ok(Number(ev.reviewed.slice(0, 4)) >= 2024, d.id + ': дата пересмотра слишком старая');
-    for (const group of ['findings', 'score', 'plan']) {
+    for (const group of ['findings', 'score', 'plan', 'triage']) {
       assert.ok(Array.isArray(ev[group]), d.id + ': evidence.' + group + ' должен быть массивом');
       for (const id of ev[group]) assert.ok(sourceIds.has(id), d.id + ': неизвестный источник ' + id);
       assert.equal(new Set(ev[group]).size, ev[group].length, d.id + ': повтор источника в evidence.' + group);
@@ -230,6 +230,7 @@ test('доказательная база: дата пересмотра, ист
     assert.ok(ev.findings.length >= 1, d.id + ': у признаков нет источников');
     assert.ok(ev.plan.length >= 1, d.id + ': у плана нет источников');
     assert.equal(ev.score.length > 0, !!d.score, d.id + ': источники шкалы должны быть ровно при наличии шкалы');
+    assert.deepEqual([...ev.triage], ['tacs-2023'], d.id + ': класс приоритета должен ссылаться на new TACS');
     nonEmptyString(ev.caveat, d.id + ': ограничение модуля');
 
     const en = DISEASES_EN[i];
@@ -255,7 +256,7 @@ test('библиография: уникальные id, https-ссылки, г�
     nonEmptyString(engine.t('source.' + s.kind), s.id + ': тип источника не переведён');
   }
   const used = new Set(DISEASES.flatMap(d => [
-    ...d.evidence.findings, ...d.evidence.score, ...d.evidence.plan
+    ...d.evidence.findings, ...d.evidence.score, ...d.evidence.plan, ...(d.evidence.triage || [])
   ]));
   for (const s of SOURCES) assert.ok(used.has(s.id), s.id + ': источник не используется ни одним модулем');
 });
@@ -327,6 +328,7 @@ test('печатный отчёт: пациент, ответы, вероятн�
   const html = ctx.document.querySelector('#report').innerHTML;
 
   assert.match(html, /Отчёт о случае/);
+  assert.ok(html.includes(t('triage.report')), 'приоритет new TACS');
   assert.ok(html.includes(d.name), 'название модуля');
   assert.ok(html.includes(d.icd), 'код МКБ-10');
   assert.ok(html.includes('24') && html.includes('Мужской'), 'пациент: возраст и пол');
@@ -351,4 +353,51 @@ test('печатный отчёт: пациент, ответы, вероятн�
   assert.match(enHtml, /Disclaimer/);
   assert.ok(!enHtml.includes('Отчёт о случае'), 'отчёт переводится вместе с интерфейсом');
   setLanguage('ru', false);
+});
+
+test('приоритет new TACS: шесть классов, причины и контрольные случаи', () => {
+  const { TACS_CLASSES, tacsFor, tacsReason } = engine;
+  assert.equal(TACS_CLASSES.length, 6);
+  assert.deepEqual([...TACS_CLASSES.map(c => c.id)], ['red', 'orange', 'yellow', 'green', 'blue', 'white']);
+  for (const c of TACS_CLASSES) {
+    assert.match(c.colour, /^#[0-9a-f]{6}$/, c.id + ': цвет');
+    for (const field of ['label', 'time', 'scenario', 'diseases']) {
+      nonEmptyString(c.ru[field], c.id + '.ru.' + field);
+      nonEmptyString(c.en[field], c.id + '.en.' + field);
+    }
+    assert.notEqual(c.en.label, c.ru.label, c.id + ': класс не переведён');
+  }
+  assert.notEqual(tacsReason('instability', 'en'), tacsReason('instability', 'ru'), 'причины должны переводиться');
+
+  const patient = { age: 55, sex: 'm', pregnant: false, penAllergy: false, egfr: 90, anticoag: false, immuno: false };
+  const assess = (id, answers) => {
+    const d = DISEASES.find(x => x.id === id);
+    state.diseaseId = id;
+    state.answers = answers;
+    state.patient = { ...patient };
+    return tacsFor(d, caseContext(d));
+  };
+  const classOf = (id, answers) => {
+    const a = assess(id, answers);
+    return a.cls ? a.cls.id : null;
+  };
+
+  assert.equal(classOf('ischemia', {}), 'orange', 'мезентериальная ишемия — оранжевый класс');
+  assert.equal(classOf('appendicitis', {}), 'green', 'неосложнённый аппендицит — зелёный класс');
+  assert.equal(classOf('appendicitis', { diffuse: 'yes', lact: 'yes' }), 'orange', 'осложнённый аппендицит с перитонитом и шоком');
+  assert.equal(classOf('appendicitis', { abscess: 'yes' }), 'yellow', 'осложнённый аппендицит без шока');
+  assert.equal(classOf('trauma', { shock: 'yes' }), 'red', 'нестабильная травма — красный класс');
+  assert.equal(classOf('trauma', { perit: 'yes' }), 'orange', 'травма с перитонитом — оранжевый класс');
+  assert.equal(classOf('bleeding', { sbp: 'yes' }), 'red', 'нестабильное кровотечение — красный класс');
+  assert.equal(classOf('pancreatitis', {}), null, 'лёгкий панкреатит вне TACS');
+  assert.ok(assess('pancreatitis', {}).reasons.includes('noSurgery'), 'причина отсутствия класса');
+  assert.ok(assess('diverticulitis', {}).reasons.includes('noSurgery'), 'неосложнённый дивертикулит вне TACS');
+  assert.ok(assess('hernia', {}).reasons.includes('notListed'), 'грыжа без странгуляции вне списка');
+
+  for (const caseDef of CASES) {
+    const a = assess(caseDef.id, answersFor(caseDef));
+    assert.ok(a, caseDef.id + ': нет оценки приоритета');
+    if (!a.cls) assert.ok(a.reasons.length > 0, caseDef.id + ': вне классификации нужна причина');
+    for (const r of a.reasons) nonEmptyString(tacsReason(r, 'ru'), caseDef.id + ': причина ' + r);
+  }
 });

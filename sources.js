@@ -1,4 +1,4 @@
-/* SurgDecision — каталог источников.
+/* EmSurgDecision — каталог источников.
    Каждая запись используется в data.js (evidence) и выводится на method.html.
    DOI проверены по издательским страницам; где DOI не подтверждён, ссылка ведёт
    на поиск публикации в PubMed. */
@@ -183,10 +183,20 @@ const SOURCES = [
     journal: 'World Journal of Emergency Surgery',
     ref: '15:24',
     url: 'https://doi.org/10.1186/s13017-020-00302-7'
+  },
+  {
+    id: 'tacs-2023',
+    kind: 'classification',
+    year: 2023,
+    authors: 'De Simone B, Kluger Y, Moore EE, et al.',
+    title: 'The new timing in acute care surgery (new TACS) classification: a WSES Delphi consensus study',
+    journal: 'World Journal of Emergency Surgery',
+    ref: '18:32',
+    url: 'https://doi.org/10.1186/s13017-023-00499-3'
   }
 ];
 
 const SOURCE_BY_ID = new Map(SOURCES.map(s => [s.id, s]));
 
 /* Версия содержимого приложения: повышается вместе с датой пересмотра. */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '2.0.0';

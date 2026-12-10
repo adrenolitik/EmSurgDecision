@@ -1,4 +1,4 @@
-/* SurgDecision — страница методики: даты пересмотра, модули и библиография.
+/* EmSurgDecision — страница методики: классы new TACS, даты пересмотра, модули и библиография.
    Тексты берутся из i18n.js, источники — из sources.js, ограничения — из data.js. */
 
 const $ = sel => document.querySelector(sel);
@@ -49,6 +49,20 @@ function renderModules() {
   }).join('');
 }
 
+function renderTacs() {
+  const body = $('#tacs-classes');
+  if (!body) return;
+  body.innerHTML = TACS_CLASSES.map(c => {
+    const text = c[LANG] || c.ru;
+    return '<tr>' +
+      '<th><span class="tacs-dot" style="--tacs:' + c.colour + '"></span>' + esc(text.label) + '</th>' +
+      '<td>' + esc(text.time) + '</td>' +
+      '<td>' + esc(text.scenario) + '</td>' +
+      '<td>' + esc(text.diseases) + '</td>' +
+    '</tr>';
+  }).join('');
+}
+
 function renderBibliography() {
   $('#bibliography').innerHTML = SOURCES.map(s => {
     const external = s.url.includes('doi.org') ? 'DOI' : 'PubMed';
@@ -64,9 +78,10 @@ function renderBibliography() {
 
 function renderMethod() {
   document.documentElement.lang = LANG;
-  document.title = t('method.pageTitle') + ' — SurgDecision';
+  document.title = t('method.pageTitle') + ' — EmSurgDecision';
   applyStaticI18n();
   renderStamp();
+  renderTacs();
   renderModules();
   renderBibliography();
 }

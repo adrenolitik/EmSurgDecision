@@ -1,8 +1,8 @@
-# SurgDecision
+# EmSurgDecision
 
-**Русский** · [English](#english)
+**Версия 2.0** · **Русский** · [English](#english)
 
-Демонстрационная система поддержки врачебных решений в экстренной хирургии: десять неотложных состояний, типизированный путь обследования, байесовский дифференциальный диагноз, профильные шкалы тяжести и план лечения.
+Демонстрационная система поддержки врачебных решений в экстренной хирургии: десять неотложных состояний, типизированный путь обследования, байесовский дифференциальный диагноз, профильные шкалы тяжести, план лечения и приоритет операции по классификации new TACS.
 
 **Открыть приложение:** https://adrenolitik.github.io/SurgDecision/
 
@@ -17,6 +17,7 @@
 - **Дифференциальный диагноз по теореме Байеса.** Для каждого признака задана пара отношений правдоподобия (LR+ и LR−); ответ «нет данных» не меняет распределение.
 - **Профильные шкалы:** Alvarado, Tokyo 2018, BISAP, Hinchey, Boey, Glasgow–Blatchford, индекс странгуляции, перитонеальные признаки при ишемии.
 - **План лечения по степени тяжести** с поправками на аллергию на пенициллин, беременность, СКФ и антикоагулянты.
+- **Приоритет операции по new TACS.** После заключения приложение присваивает один из шести цветовых классов WSES: срок до операции, клинический сценарий и основания выбора. Для состояний вне списка new TACS класс определяется по критериям классификации, и карточка это сообщает.
 - **Аудируемый журнал** всех решений и экспорт случая в JSON.
 - **Два языка** — русский и английский, с переключателем и автоопределением по языку браузера; выбор запоминается.
 
@@ -28,7 +29,8 @@
 2. Отмечайте полученные данные: «да», «нет» или «нет данных». Дифференциал пересчитывается сразу.
 3. Контроллер ранжирует доступные этапы по ожидаемой информационной ценности и стоимости метода; выполняется вариант с наибольшей вероятностью.
 4. После трёх этапов доступно заключение: ведущий диагноз, уверенность, красные флаги, шкала и план лечения.
-5. Журнал можно изучить полностью или скачать в JSON.
+5. Там же — карточка «Приоритет операции»: класс new TACS, срок до операции и основания. Печатный отчёт повторяет класс.
+6. Журнал можно изучить полностью или скачать в JSON; экспорт содержит класс приоритета.
 
 ![Заключение и план лечения](docs/screenshots/conclusion-ru.png)
 
@@ -56,7 +58,8 @@ python -m http.server 5173 --bind 127.0.0.1
 | `data.en.js` | Английские тексты; числовые таблицы берутся из `data.js` |
 | `i18n.js` | Словари интерфейса, определение и переключение языка |
 | `app.js` | Движок решений, расчёты, рендер и экспорт |
-| `sources.js` | Каталог источников: руководства, шкалы, DOI и ссылки PubMed |
+| `sources.js` | Каталог источников: руководства, шкалы, классификации, DOI и ссылки PubMed |
+| `tacs.js` | Классы new TACS, тексты и правила выбора приоритета по ответам этапов |
 | `method.html`, `method.js` | Страница методики, границ применимости, дат пересмотра и библиографии |
 | `tests/`, `.github/workflows/ci.yml` | Регрессионные тесты (golden, шкалы, RU/EN, headless-браузер) и CI |
 
@@ -64,11 +67,11 @@ python -m http.server 5173 --bind 127.0.0.1
 
 <a id="english"></a>
 
-# SurgDecision — English
+# EmSurgDecision — English
 
-[**Russian**](#surgdecision) · **English**
+[**Russian**](#emsurgdecision) · **English**
 
-A demonstration clinical decision-support tool for emergency surgery: ten acute conditions, a typed work-up path, Bayesian differential diagnosis, condition-specific severity scores and a treatment plan.
+Version 2.0. A demonstration clinical decision-support tool for emergency surgery: ten acute conditions, a typed work-up path, Bayesian differential diagnosis, condition-specific severity scores, a treatment plan and operative priority by the new TACS classification.
 
 **Live app:** https://adrenolitik.github.io/SurgDecision/
 
@@ -83,6 +86,7 @@ A demonstration clinical decision-support tool for emergency surgery: ten acute 
 - **Bayesian differential diagnosis.** Each finding has a pair of likelihood ratios (LR+ and LR−); “no data” does not change the distribution.
 - **Condition-specific scores:** Alvarado, Tokyo 2018, BISAP, Hinchey, Boey, Glasgow–Blatchford, strangulation index and peritoneal signs in ischaemia.
 - **Treatment plan by severity**, adjusted for penicillin allergy, pregnancy, eGFR and anticoagulants.
+- **Operative priority by new TACS.** After the conclusion the app assigns one of the six WSES colour classes: time to surgery, clinical scenario and the basis for the choice. For conditions outside the new TACS list the class follows the criteria of the classification, and the card says so.
 - **Auditable decision log** and JSON export of the case.
 - **Two languages** — Russian and English — with a switcher and browser-language detection; the choice is remembered.
 
@@ -94,7 +98,8 @@ A demonstration clinical decision-support tool for emergency surgery: ten acute 
 2. Record the findings obtained: “yes”, “no” or “no data”. The differential is recalculated immediately.
 3. The controller ranks the available stages by expected information value and the cost of the test; the most probable option is executed.
 4. After three stages the conclusion becomes available: leading diagnosis, confidence, red flags, score and treatment plan.
-5. The full log can be reviewed or downloaded as JSON.
+5. The same view holds the “Operative priority” card: new TACS class, time to surgery and the basis for the class. The printed report repeats the class.
+6. The full log can be reviewed or downloaded as JSON; the export includes the priority class.
 
 ![Conclusion and treatment plan](docs/screenshots/conclusion-en.png)
 
@@ -122,6 +127,7 @@ Open http://127.0.0.1:5173.
 | `data.en.js` | English text; numeric tables stay in `data.js` |
 | `i18n.js` | UI dictionaries, language detection and switching |
 | `app.js` | Decision engine, calculations, rendering and export |
-| `sources.js` | Source catalog: guidelines, scores, DOIs and PubMed links |
+| `sources.js` | Source catalog: guidelines, scores, classifications, DOIs and PubMed links |
+| `tacs.js` | new TACS classes, texts and the rules that set priority from stage answers |
 | `method.html`, `method.js` | Methodology, limits of applicability, review dates and bibliography |
 | `tests/`, `.github/workflows/ci.yml` | Regression tests (golden, scores, RU/EN, headless browser) and CI |

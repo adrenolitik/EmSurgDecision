@@ -757,6 +757,59 @@ main { max-width: 1320px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 44px); }
   .opt, .bar-row { gap: 8px; }
 }
 
+/* ---------- new TACS priority ---------- */
+
+.tacs .section-body { display: flex; flex-direction: column; gap: 10px; }
+.tacs-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.tacs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-left: 6px solid var(--tacs);
+  border-radius: 999px;
+  background: #fbf8f0;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.tacs-badge.none { border-left-color: #c9c3b5; color: var(--muted); }
+.tacs-time { font-size: 15px; font-weight: 600; color: var(--ink); }
+.tacs-scenario { font-size: 13.5px; color: var(--ink-soft); max-width: 80ch; }
+.tacs-reasons h4 {
+  font-size: 11.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.tacs-reasons ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-soft); }
+.tacs-all { border-top: 1px dashed var(--line); padding-top: 10px; }
+.tacs-all summary { cursor: pointer; font-size: 12.5px; color: var(--teal); font-weight: 600; }
+.tacs-all .method-table-wrap { margin-top: 8px; }
+.tacs-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tacs);
+  margin-right: 7px;
+  vertical-align: baseline;
+}
+.tacs-table tbody th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tacs-table tbody td { font-size: 12px; }
+.tacs-table tbody tr.on { background: #f2f7f5; }
+
 /* ---------- printed case report ---------- */
 
 .report { display: none; }

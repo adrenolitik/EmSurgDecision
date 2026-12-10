@@ -1,4 +1,4 @@
-/* SurgDecision — English clinical content.
+/* EmSurgDecision — English clinical content.
    Mirrors data.js by id: the likelihood tables and scores stay in one place, only text is translated. */
 
 const EN = {};

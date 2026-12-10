@@ -1,8 +1,8 @@
 {
-  "name": "surgdecision",
-  "version": "1.0.0",
+  "name": "emsurgdecision",
+  "version": "2.0.0",
   "private": true,
-  "description": "SurgDecision — bilingual emergency-surgery decision support (static app). Regression tests and CI.",
+  "description": "EmSurgDecision — bilingual emergency-surgery decision support with new TACS priority (static app). Regression tests and CI.",
   "scripts": {
     "test": "node --test tests/engine.test.mjs tests/golden.test.mjs",
     "test:smoke": "node --test tests/smoke.test.mjs",
